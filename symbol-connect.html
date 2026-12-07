@@ -554,379 +554,283 @@
       if (e.target === rulesModal) rulesModal.classList.remove('show');
     });
 
-    // Procedural Solvable Puzzle Generator + Exact Backtracking Uniqueness Verifier
-    function generatePuzzleData(wantUnique, sizeMode) {
-      const standardTemplates = [
-        {
-          label: "4×5 Corridor",
-          syms: ['C', 'T', 'S', 'X', 'K'],
-          grid: [
-            ['.', '.', '.', '.', '.'],
-            ['.', '#', '.', '#', '.'],
-            ['.', '.', '.', '.', '.'],
-            ['.', '.', '.', '.', '.']
-          ]
-        },
-        {
-          label: "5×5 Cross",
-          syms: ['C', 'T', 'S', 'X', 'K'],
-          grid: [
-            ['_', '.', '.', '.', '_'],
-            ['.', '.', '#', '.', '.'],
-            ['.', '.', '.', '.', '.'],
-            ['.', '.', '#', '.', '.'],
-            ['_', '.', '.', '.', '_']
-          ]
-        },
-        {
-          label: "5×5 Courtyard",
-          syms: ['C', 'T', 'S', 'X', 'K'],
-          grid: [
-            ['.', '.', '.', '.', '.'],
-            ['.', '#', '.', '#', '.'],
-            ['.', '.', '.', '.', '.'],
-            ['.', '#', '.', '#', '.'],
-            ['.', '.', '.', '.', '.']
-          ]
-        },
-        {
-          label: "4×5 Twin Bridges",
-          syms: ['C', 'T', 'S', 'X', 'K'],
-          grid: [
-            ['.', '.', '.', '.', '.'],
-            ['.', '#', '#', '.', '.'],
-            ['.', '.', '#', '#', '.'],
-            ['.', '.', '.', '.', '.']
-          ]
-        }
-      ];
 
-      const largeTemplates = [
-        {
-          label: "6×6 Citadel (6 Sym)",
-          syms: ['C', 'T', 'S', 'X', 'K', 'D'],
-          grid: [
-            ['.', '.', '.', '.', '.', '.'],
-            ['.', '#', '.', '.', '#', '.'],
-            ['.', '.', '.', '.', '.', '.'],
-            ['.', '.', '.', '.', '.', '.'],
-            ['.', '#', '.', '.', '#', '.'],
-            ['.', '.', '.', '.', '.', '.']
-          ]
-        },
-        {
-          label: "5×6 Gallery (6 Sym)",
-          syms: ['C', 'T', 'S', 'X', 'K', 'D'],
-          grid: [
-            ['.', '.', '.', '.', '.', '.'],
-            ['.', '#', '.', '#', '.', '.'],
-            ['.', '.', '.', '.', '#', '.'],
-            ['.', '#', '.', '.', '.', '.'],
-            ['.', '.', '.', '.', '.', '.']
-          ]
-        },
-        {
-          label: "6×6 Diamond (6 Sym)",
-          syms: ['C', 'T', 'S', 'X', 'K', 'D'],
-          grid: [
-            ['_', '_', '.', '.', '_', '_'],
-            ['_', '.', '.', '.', '.', '_'],
-            ['.', '.', '#', '#', '.', '.'],
-            ['.', '.', '#', '#', '.', '.'],
-            ['_', '.', '.', '.', '.', '_'],
-            ['_', '_', '.', '.', '_', '_']
-          ]
-        },
-        {
-          label: "6×5 Catacombs (6 Sym)",
-          syms: ['C', 'T', 'S', 'X', 'K', 'D'],
-          grid: [
-            ['.', '.', '.', '.', '.'],
-            ['.', '#', '.', '#', '.'],
-            ['.', '.', '.', '.', '.'],
-            ['.', '.', '#', '.', '.'],
-            ['.', '#', '.', '#', '.'],
-            ['.', '.', '.', '.', '.']
-          ]
-        }
-      ];
+    const STANDARD_TEMPLATES = [
+      {
+        label: "4×5 Corridor",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "5×5 Cross",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['_', '.', '.', '.', '_'],
+          ['.', '.', '#', '.', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '#', '.', '.'],
+          ['_', '.', '.', '.', '_']
+        ]
+      },
+      {
+        label: "5×5 Courtyard",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "4×5 Twin Bridges",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '#', '.', '.'],
+          ['.', '.', '#', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      }
+    ];
 
-      const pool = sizeMode === 'large' ? largeTemplates : standardTemplates;
-      const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const LARGE_TEMPLATES = [
+      {
+        label: "6×6 Citadel (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '.', '#', '.'],
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '.', '#', '.'],
+          ['.', '.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "5×6 Gallery (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.', '.'],
+          ['.', '.', '.', '.', '#', '.'],
+          ['.', '#', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "6×6 Diamond (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['_', '_', '.', '.', '_', '_'],
+          ['_', '.', '.', '.', '.', '_'],
+          ['.', '.', '#', '#', '.', '.'],
+          ['.', '.', '#', '#', '.', '.'],
+          ['_', '.', '.', '.', '.', '_'],
+          ['_', '_', '.', '.', '_', '_']
+        ]
+      },
+      {
+        label: "6×5 Catacombs (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '#', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      }
+    ];
+
+    // ---- Puzzle generation ----
+    // These functions are self-contained (no outer-scope references) so they can be
+    // serialized into a Web Worker, keeping the main thread responsive.
+
+    function arraysEqualGen(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      const sa = [...a].sort();
+      const sb = [...b].sort();
+      return sa.every((val, i) => val === sb[i]);
+    }
+
+    // Builds a solution where every symbol's cells are connected BY CONSTRUCTION:
+    // each symbol grows a connected region from a seed (regions partition the board),
+    // then extra symbols are only added to cells adjacent to a cell already holding them.
+    function buildSolution(tpl, sizeMode) {
       const activeSyms = tpl.syms;
-      const rows = tpl.grid.length;
-      const cols = tpl.grid[0].length;
-
+      const grid = tpl.grid;
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const key = (r, c) => `${r},${c}`;
       const openCells = [];
-      const openSet = new Set();
       for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (tpl.grid[r][c] === '.') {
-            openCells.push([r, c]);
-            openSet.add(`${r},${c}`);
-          }
-        }
+        for (let c = 0; c < cols; c++) if (grid[r][c] === '.') openCells.push([r, c]);
       }
-
-      function getNeighbors(r, c) {
-        const res = [];
-        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (openSet.has(`${nr},${nc}`)) res.push([nr, nc]);
+      const isOpen = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && grid[r][c] === '.';
+      const nbrs = (r, c) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
+        .map(([dr, dc]) => [r + dr, c + dc]).filter(([nr, nc]) => isOpen(nr, nc));
+      const shuffle = arr => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
         }
-        return res;
-      }
+        return arr;
+      };
+      const maxCluster = sizeMode === 'large' ? 9 : 7;
 
-      function shortestPath(start, goal, cellSyms) {
-        const queue = [[start]];
-        const visited = new Set([`${start[0]},${start[1]}`]);
-        while (queue.length > 0) {
-          const path = queue.shift();
-          const [cr, cc] = path[path.length - 1];
-          if (cr === goal[0] && cc === goal[1]) return path;
-          const nbrs = getNeighbors(cr, cc).sort((a, b) => {
-            const ca = cellSyms[`${a[0]},${a[1]}`].size;
-            const cb = cellSyms[`${b[0]},${b[1]}`].size;
-            return (ca === 1 ? -1 : ca) - (cb === 1 ? -1 : cb) + (Math.random() - 0.5) * 0.8;
-          });
-          for (const [nr, nc] of nbrs) {
-            const k = `${nr},${nc}`;
-            if (!visited.has(k)) {
-              visited.add(k);
-              queue.push([...path, [nr, nc]]);
+      function validate(cellSyms) {
+        for (const [r, c] of openCells) if (cellSyms.get(key(r, c)).size === 0) return false;
+        for (const sym of activeSyms) {
+          const cells = openCells.filter(([r, c]) => cellSyms.get(key(r, c)).has(sym));
+          if (cells.length === 0) return false;
+          const seen = new Set([key(cells[0][0], cells[0][1])]);
+          const stack = [cells[0]];
+          while (stack.length) {
+            const [cr, cc] = stack.pop();
+            for (const [nr, nc] of nbrs(cr, cc)) {
+              const k = key(nr, nc);
+              if (!seen.has(k) && cellSyms.get(k).has(sym)) { seen.add(k); stack.push([nr, nc]); }
             }
           }
+          if (seen.size !== cells.length) return false;
         }
-        return [start];
+        return true;
       }
 
-      let bestCandidate = null;
-      let bestScore = -999;
+      let best = null;
+      let bestScore = -Infinity;
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const cellSyms = new Map(openCells.map(([r, c]) => [key(r, c), new Set()]));
+        const shuffled = shuffle([...openCells]);
 
-      for (let attempt = 0; attempt < 25; attempt++) {
-        const cellSyms = {};
-        openCells.forEach(([r, c]) => {
-          cellSyms[`${r},${c}`] = new Set();
-        });
-
-        const shuffledOpen = [...openCells].sort(() => Math.random() - 0.5);
+        // Farthest-point seeding
         const seeds = {};
+        const seedList = [shuffled[0]];
+        while (seedList.length < activeSyms.length) {
+          let pick = null, pd = -1;
+          for (const cand of shuffled) {
+            const d = Math.min(...seedList.map(s => Math.abs(s[0] - cand[0]) + Math.abs(s[1] - cand[1])));
+            if (d > pd) { pd = d; pick = cand; }
+          }
+          seedList.push(pick);
+        }
+        shuffle(seedList);
+        const regions = {};
         activeSyms.forEach((sym, i) => {
-          let chosen = shuffledOpen[i % shuffledOpen.length];
-          let bestDist = -1;
-          for (const cand of shuffledOpen) {
-            let minDist = 999;
-            for (const prevSym of Object.keys(seeds)) {
-              const d = Math.abs(cand[0] - seeds[prevSym][0]) + Math.abs(cand[1] - seeds[prevSym][1]);
-              if (d < minDist) minDist = d;
-            }
-            if (minDist > bestDist) {
-              bestDist = minDist;
-              chosen = cand;
-            }
-          }
-          seeds[sym] = chosen;
-          cellSyms[`${chosen[0]},${chosen[1]}`].add(sym);
+          seeds[sym] = seedList[i];
+          regions[sym] = [seedList[i]];
+          cellSyms.get(key(seedList[i][0], seedList[i][1])).add(sym);
         });
 
-        const junctionCandidates = openCells.filter(([r, c]) => {
-          const k = `${r},${c}`;
-          return cellSyms[k].size === 0 && getNeighbors(r, c).length >= 3;
-        });
-        const jPool = junctionCandidates.length > 0 ? junctionCandidates : openCells;
-        const maxJunctions = sizeMode === 'large' ? 2 : (Math.random() < 0.75 ? 1 : 0);
-        const junctionCells = [];
-        for (let j = 0; j < maxJunctions; j++) {
-          const pick = jPool[Math.floor(Math.random() * jPool.length)];
-          if (!junctionCells.some(([jr, jc]) => jr === pick[0] && jc === pick[1])) {
-            junctionCells.push(pick);
+        // Balanced region growth
+        const owned = new Set(seedList.map(([r, c]) => key(r, c)));
+        while (owned.size < openCells.length) {
+          const order = shuffle([...activeSyms]).sort((a, b) => regions[a].length - regions[b].length);
+          let grew = false;
+          for (const sym of order) {
+            const options = [];
+            for (const [r, c] of regions[sym]) {
+              for (const [nr, nc] of nbrs(r, c)) if (!owned.has(key(nr, nc))) options.push([nr, nc]);
+            }
+            if (options.length === 0) continue;
+            const [nr, nc] = options[Math.floor(Math.random() * options.length)];
+            owned.add(key(nr, nc));
+            regions[sym].push([nr, nc]);
+            cellSyms.get(key(nr, nc)).add(sym);
+            grew = true;
+            break;
+          }
+          if (!grew) break;
+        }
+        if (owned.size < openCells.length) continue;
+
+        // Overlaps: a cell may adopt a symbol from an adjacent cell (keeps connectivity)
+        const junctionCount = sizeMode === 'large' ? 3 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2);
+        const junctions = new Set(
+          shuffle(openCells.filter(([r, c]) => nbrs(r, c).length >= 3)).slice(0, junctionCount).map(([r, c]) => key(r, c))
+        );
+        const clusterSize = sym => openCells.reduce((n, [r, c]) => n + (cellSyms.get(key(r, c)).has(sym) ? 1 : 0), 0);
+        const targetOverlaps = Math.round(openCells.length * 0.6);
+        let overlaps = 0;
+        for (let tries = 0; tries < 400 && overlaps < targetOverlaps; tries++) {
+          const [r, c] = openCells[Math.floor(Math.random() * openCells.length)];
+          const mine = cellSyms.get(key(r, c));
+          const cap = junctions.has(key(r, c)) ? 5 : 3;
+          if (mine.size >= cap) continue;
+          const cands = new Set();
+          for (const [nr, nc] of nbrs(r, c)) {
+            cellSyms.get(key(nr, nc)).forEach(s => { if (!mine.has(s)) cands.add(s); });
+          }
+          const arr = [...cands].filter(s => clusterSize(s) < maxCluster);
+          if (arr.length === 0) continue;
+          mine.add(arr[Math.floor(Math.random() * arr.length)]);
+          overlaps++;
+        }
+        // Hubs hold 4-5 symbols
+        for (const jk of junctions) {
+          const target = 4 + (Math.random() < 0.4 ? 1 : 0);
+          const [r, c] = jk.split(',').map(Number);
+          const mine = cellSyms.get(jk);
+          for (const [nr, nc] of shuffle(nbrs(r, c))) {
+            if (mine.size >= target) break;
+            for (const s of cellSyms.get(key(nr, nc))) {
+              if (!mine.has(s) && clusterSize(s) < maxCluster) { mine.add(s); break; }
+            }
           }
         }
 
-        const symClusters = {};
-        activeSyms.forEach(sym => {
-          const start = seeds[sym];
-          let target = shuffledOpen[Math.floor(Math.random() * shuffledOpen.length)];
-          for (const cand of shuffledOpen) {
-            const d = Math.abs(cand[0] - start[0]) + Math.abs(cand[1] - start[1]);
-            if (d >= (sizeMode === 'large' ? 4 : 3)) {
-              target = cand;
-              break;
-            }
-          }
-          const path = shortestPath(start, target, cellSyms);
-          const cluster = new Set();
-          path.forEach(([pr, pc]) => {
-            const k = `${pr},${pc}`;
-            const isJunction = junctionCells.some(([jr, jc]) => jr === pr && jc === pc);
-            if (cellSyms[k].size < 3 || isJunction) {
-              cellSyms[k].add(sym);
-              cluster.add(k);
-            }
-          });
-          symClusters[sym] = cluster;
-        });
-
-        junctionCells.forEach(([jr, jc]) => {
-          const jk = `${jr},${jc}`;
-          const jSyms = [...activeSyms].sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.5 ? 4 : 5);
-          jSyms.forEach(sym => {
-            if (!symClusters[sym].has(jk)) {
-              const startKey = [...symClusters[sym]][0];
-              const [sr, sc] = startKey.split(',').map(Number);
-              const bridge = shortestPath([sr, sc], [jr, jc], cellSyms);
-              bridge.forEach(([br, bc]) => {
-                const bk = `${br},${bc}`;
-                const isAnyJunction = junctionCells.some(([x, y]) => x === br && y === bc);
-                if (cellSyms[bk].size < 3 || isAnyJunction) {
-                  cellSyms[bk].add(sym);
-                  symClusters[sym].add(bk);
-                }
-              });
-            }
-          });
-        });
-
-        let safety = 0;
-        while (safety++ < 150) {
-          const emptyKeys = Object.keys(cellSyms).filter(k => cellSyms[k].size === 0);
-          if (emptyKeys.length === 0) break;
-          emptyKeys.sort(() => Math.random() - 0.5);
-          let filledAny = false;
-          for (const ek of emptyKeys) {
-            const [er, ec] = ek.split(',').map(Number);
-            const nbrs = getNeighbors(er, ec);
-            const candidateSyms = new Set();
-            nbrs.forEach(([nr, nc]) => {
-              cellSyms[`${nr},${nc}`].forEach(s => {
-                if (symClusters[s].size < (sizeMode === 'large' ? 9 : 7)) candidateSyms.add(s);
-              });
-            });
-            if (candidateSyms.size > 0) {
-              const symArr = [...candidateSyms];
-              const chosenSym = symArr[Math.floor(Math.random() * symArr.length)];
-              cellSyms[ek].add(chosenSym);
-              symClusters[chosenSym].add(ek);
-              filledAny = true;
-              break;
-            }
-          }
-          if (!filledAny) break;
-        }
-
-        openCells.forEach(([r, c]) => {
-          const k = `${r},${c}`;
-          if (cellSyms[k].size === 0) {
-            for (const [nr, nc] of getNeighbors(r, c)) {
-              const nk = `${nr},${nc}`;
-              if (cellSyms[nk].size > 0) {
-                const s = [...cellSyms[nk]][0];
-                cellSyms[k].add(s);
-                symClusters[s].add(k);
-                break;
-              }
-            }
-          }
-        });
-
-        openCells.forEach(([r, c]) => {
-          const k = `${r},${c}`;
-          if (cellSyms[k].size === 1 && Math.random() < 0.65) {
-            const nbrs = getNeighbors(r, c).sort(() => Math.random() - 0.5);
-            for (const [nr, nc] of nbrs) {
-              const nk = `${nr},${nc}`;
-              for (const s of cellSyms[nk]) {
-                if (!cellSyms[k].has(s) && symClusters[s].size < (sizeMode === 'large' ? 9 : 7)) {
-                  cellSyms[k].add(s);
-                  symClusters[s].add(k);
-                  break;
-                }
-              }
-              if (cellSyms[k].size >= 2) break;
-            }
-          }
-        });
+        if (!validate(cellSyms)) continue;
 
         let c2 = 0, c3 = 0, c45 = 0;
-        openCells.forEach(([r, c]) => {
-          const sz = cellSyms[`${r},${c}`].size;
+        for (const [r, c] of openCells) {
+          const sz = cellSyms.get(key(r, c)).size;
           if (sz === 2) c2++;
           else if (sz === 3) c3++;
           else if (sz >= 4) c45++;
-        });
-
-        const score = c2 * 3 + c3 * 4 - Math.max(0, c45 - maxJunctions) * 20;
+        }
+        const score = c2 * 3 + c3 * 4 + Math.min(c45, junctions.size) * 6 - Math.max(0, c45 - junctions.size) * 20;
         if (score > bestScore) {
           bestScore = score;
-          bestCandidate = { cellSyms, seeds };
+          best = { cellSyms, seeds };
         }
       }
+      if (!best) return null;
 
-      const { cellSyms, seeds } = bestCandidate;
       const solution = Array.from({ length: rows }, () => Array(cols).fill(null));
-      openCells.forEach(([r, c]) => {
-        const ordered = activeSyms.filter(s => cellSyms[`${r},${c}`].has(s));
-        solution[r][c] = ordered.length > 0 ? ordered : ['C'];
-      });
-
-      const lockedCoords = [];
-      const lockedSet = new Set();
-      const targetLockCount = sizeMode === 'large' ? 6 : 4;
-      Object.values(seeds).forEach(([r, c]) => {
-        const key = `${r},${c}`;
-        if (!lockedSet.has(key) && lockedCoords.length < targetLockCount) {
-          lockedSet.add(key);
-          lockedCoords.push([r, c]);
-        }
-      });
-
-      const hints = [];
-      const unlockedOpen = openCells.filter(([r, c]) => !lockedSet.has(`${r},${c}`));
-      unlockedOpen.sort(() => Math.random() - 0.5);
-      const initialHintTarget = sizeMode === 'large' ? 4 : 3;
-      for (const [r, c] of unlockedOpen) {
-        if (hints.length >= initialHintTarget) break;
-        const tileSyms = solution[r][c];
-        if (tileSyms.length >= 2) {
-          const req = tileSyms[Math.floor(Math.random() * tileSyms.length)];
-          hints.push({ r, c, req });
-        }
+      for (const [r, c] of openCells) {
+        solution[r][c] = activeSyms.filter(s => best.cellSyms.get(key(r, c)).has(s));
       }
-
-      if (wantUnique) {
-        refineUntilUnique(tpl.grid, solution, lockedCoords, hints, activeSyms);
-      }
-
-      const isUniqueVerified = wantUnique && countSolutions(tpl.grid, solution, lockedCoords, hints, activeSyms, 2).count === 1;
-
-      return {
-        name: `Gen #${generatedCounter++}: ${tpl.label}${isUniqueVerified ? ' ★' : ''}`,
-        grid: tpl.grid,
-        solution,
-        lockedCoords,
-        hints
-      };
+      return { solution, seeds: best.seeds, openCells };
     }
 
-    function countSolutions(grid, solution, lockedCoords, hints, activeSyms, maxLimit = 2) {
+    // Exact solution counter. Aborts (aborted=true) when the node budget or the
+    // absolute deadline (ms timestamp) is exceeded, so it can never run away.
+    function countSolutions(grid, solution, lockedCoords, hints, activeSyms, maxLimit, nodeBudget, deadline) {
       const rows = grid.length;
       const cols = grid[0].length;
-      const lockedMap = new Map();
-      lockedCoords.forEach(([r, c]) => lockedMap.set(`${r},${c}`, true));
-
-      const hintMap = new Map();
-      hints.forEach(h => hintMap.set(`${h.r},${h.c}`, h.req));
+      const lockedMap = new Set(lockedCoords.map(([r, c]) => `${r},${c}`));
+      const hintMap = new Map(hints.map(h => [`${h.r},${h.c}`, h.req]));
 
       const openSlots = [];
       const fixedBoard = Array.from({ length: rows }, () => Array(cols).fill(null));
       const poolCounts = new Map();
       const poolSigSyms = new Map();
+      const totalSymTargets = {};
+      activeSyms.forEach(s => { totalSymTargets[s] = 0; });
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (grid[r][c] !== '.') continue;
           const syms = solution[r][c];
+          syms.forEach(s => { totalSymTargets[s]++; });
           if (lockedMap.has(`${r},${c}`)) {
             fixedBoard[r][c] = syms;
           } else {
@@ -938,20 +842,28 @@
         }
       }
 
-      openSlots.sort((a, b) => (b.req ? 1 : 0) - (a.req ? 1 : 0));
-
-      const totalSymTargets = {};
-      activeSyms.forEach(s => { totalSymTargets[s] = 0; });
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (grid[r][c] === '.' && solution[r][c]) {
-            solution[r][c].forEach(s => { totalSymTargets[s]++; });
-          }
-        }
+      // Hinted slots first, then slots next to already-fixed cells (keeps pruning effective)
+      const placed = new Set(lockedCoords.map(([r, c]) => `${r},${c}`));
+      const ordered = [];
+      const remaining = [...openSlots];
+      while (remaining.length) {
+        let bi = 0, bs = -Infinity;
+        remaining.forEach((s, i) => {
+          let adj = 0;
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (placed.has(`${s.r + dr},${s.c + dc}`)) adj++;
+          const sc = (s.req ? 10 : 0) + adj;
+          if (sc > bs) { bs = sc; bi = i; }
+        });
+        const [s] = remaining.splice(bi, 1);
+        ordered.push(s);
+        placed.add(`${s.r},${s.c}`);
       }
 
       const distinctSigs = [...poolCounts.keys()];
-      const foundSolutions = [];
+      const found = [];
+      let nodes = 0;
+      let aborted = false;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
       function isPartialReachable(board) {
         for (const sym of activeSyms) {
@@ -969,32 +881,24 @@
             }
           }
           if (placedCount === 0) continue;
-
           const visited = new Set([`${start[0]},${start[1]}`]);
           const queue = [start];
           let reachedPlaced = 0;
           let maxPossible = 0;
-
-          while (queue.length > 0) {
-            const [cr, cc] = queue.shift();
+          for (let qi = 0; qi < queue.length; qi++) {
+            const [cr, cc] = queue[qi];
             const cell = board[cr][cc];
             if (cell && cell.includes(sym)) reachedPlaced++;
             maxPossible++;
-            for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-              const nr = cr + dr;
-              const nc = cc + dc;
-              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-              if (grid[nr][nc] !== '.') continue;
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || grid[nr][nc] !== '.') continue;
               const k = `${nr},${nc}`;
               if (visited.has(k)) continue;
               const nCell = board[nr][nc];
-              if (nCell === null || nCell.includes(sym)) {
-                visited.add(k);
-                queue.push([nr, nc]);
-              }
+              if (nCell === null || nCell.includes(sym)) { visited.add(k); queue.push([nr, nc]); }
             }
           }
-
           if (maxPossible < targetCount) return false;
           if (placedCount === targetCount && reachedPlaced < targetCount) return false;
         }
@@ -1002,105 +906,212 @@
       }
 
       function backtrack(slotIdx, board) {
-        if (foundSolutions.length >= maxLimit) return;
-        if (slotIdx === openSlots.length) {
-          if (isPartialReachable(board)) {
-            foundSolutions.push(board.map(row => row.map(cell => (cell ? [...cell] : null))));
-          }
+        if (aborted || found.length >= maxLimit) return;
+        if (++nodes > nodeBudget || ((nodes & 255) === 0 && Date.now() > deadline)) { aborted = true; return; }
+        if (slotIdx === ordered.length) {
+          found.push(board.map(row => row.map(cell => (cell ? [...cell] : null))));
           return;
         }
-
-        const { r, c, req } = openSlots[slotIdx];
+        const { r, c, req } = ordered[slotIdx];
         for (const sig of distinctSigs) {
           const rem = poolCounts.get(sig);
           if (rem <= 0) continue;
           const syms = poolSigSyms.get(sig);
           if (req && !syms.includes(req)) continue;
-
           poolCounts.set(sig, rem - 1);
           board[r][c] = syms;
-
-          if (isPartialReachable(board)) {
-            backtrack(slotIdx + 1, board);
-          }
-
+          if (isPartialReachable(board)) backtrack(slotIdx + 1, board);
           board[r][c] = null;
           poolCounts.set(sig, rem);
-          if (foundSolutions.length >= maxLimit) return;
+          if (aborted || found.length >= maxLimit) return;
         }
       }
 
       backtrack(0, fixedBoard);
-      return { count: foundSolutions.length, solutions: foundSolutions };
+      return { count: found.length, solutions: found, aborted };
     }
 
-    function refineUntilUnique(grid, solution, lockedCoords, hints, activeSyms) {
+    // Adds clues until the solution is provably unique, or gives up at the deadline.
+    // Returns true only if uniqueness was fully verified.
+    function refineUntilUnique(grid, solution, lockedCoords, hints, activeSyms, deadline) {
       const rows = grid.length;
       const cols = grid[0].length;
       const lockedSet = new Set(lockedCoords.map(([r, c]) => `${r},${c}`));
       const hintSet = new Set(hints.map(h => `${h.r},${h.c}`));
+      const nodeBudget = 60000;
 
-      for (let step = 0; step < 12; step++) {
-        const res = countSolutions(grid, solution, lockedCoords, hints, activeSyms, 2);
-        if (res.count <= 1) break;
+      for (let step = 0; step < 60; step++) {
+        if (Date.now() > deadline) return false;
+        const res = countSolutions(grid, solution, lockedCoords, hints, activeSyms, 2, nodeBudget, deadline);
+
+        if (res.aborted && res.solutions.length < 2) {
+          // Search too hard: simplify by locking a multi-symbol unlocked tile
+          const cands = [];
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (grid[r][c] === '.' && !lockedSet.has(`${r},${c}`)) cands.push([r, c]);
+            }
+          }
+          if (cands.length === 0) return false;
+          cands.sort((a, b) => solution[b[0]][b[1]].length - solution[a[0]][a[1]].length + (Math.random() - 0.5));
+          const [r, c] = cands[0];
+          lockedCoords.push([r, c]);
+          lockedSet.add(`${r},${c}`);
+          const idx = hints.findIndex(h => h.r === r && h.c === c);
+          if (idx !== -1) { hints.splice(idx, 1); hintSet.delete(`${r},${c}`); }
+          continue;
+        }
+        if (res.count <= 1) return res.count === 1;
 
         const altSol = res.solutions.find(s => {
           for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-              if (grid[r][c] === '.' && !arraysEqual(s[r][c], solution[r][c])) return true;
+              if (grid[r][c] === '.' && !arraysEqualGen(s[r][c], solution[r][c])) return true;
             }
           }
           return false;
         });
+        if (!altSol) return false;
 
-        if (!altSol) break;
-
-        let addedClue = false;
-
-        for (let r = 0; r < rows && !addedClue; r++) {
-          for (let c = 0; c < cols && !addedClue; c++) {
+        let added = false;
+        for (let r = 0; r < rows && !added; r++) {
+          for (let c = 0; c < cols && !added; c++) {
             if (grid[r][c] !== '.') continue;
             const k = `${r},${c}`;
             if (lockedSet.has(k) || hintSet.has(k)) continue;
-            const trueSyms = solution[r][c];
-            const altSyms = altSol[r][c];
-            const diffSym = trueSyms.find(s => !altSyms.includes(s));
+            const diffSym = solution[r][c].find(s => !altSol[r][c].includes(s));
             if (diffSym) {
               hints.push({ r, c, req: diffSym });
               hintSet.add(k);
-              addedClue = true;
+              added = true;
             }
           }
         }
-
-        if (!addedClue) {
-          for (let r = 0; r < rows && !addedClue; r++) {
-            for (let c = 0; c < cols && !addedClue; c++) {
-              if (grid[r][c] !== '.') continue;
-              const k = `${r},${c}`;
-              if (lockedSet.has(k)) continue;
-              if (!arraysEqual(solution[r][c], altSol[r][c])) {
-                lockedCoords.push([r, c]);
-                lockedSet.add(k);
-                const idx = hints.findIndex(h => h.r === r && h.c === c);
-                if (idx !== -1) hints.splice(idx, 1);
-                addedClue = true;
-              }
+        for (let r = 0; r < rows && !added; r++) {
+          for (let c = 0; c < cols && !added; c++) {
+            if (grid[r][c] !== '.') continue;
+            const k = `${r},${c}`;
+            if (lockedSet.has(k)) continue;
+            if (!arraysEqualGen(solution[r][c], altSol[r][c])) {
+              lockedCoords.push([r, c]);
+              lockedSet.add(k);
+              const idx = hints.findIndex(h => h.r === r && h.c === c);
+              if (idx !== -1) { hints.splice(idx, 1); hintSet.delete(k); }
+              added = true;
             }
           }
         }
-
-        if (!addedClue) break;
+        if (!added) return false;
       }
+      return false;
     }
 
-    function generateAndLoadPuzzle() {
-      const sizeMode = sizeSelect ? sizeSelect.value : 'standard';
-      const newLvl = generatePuzzleData(requireUniqueSolution, sizeMode);
+    function generatePuzzleData(tpl, wantUnique, sizeMode, timeBudgetMs) {
+      const deadline = Date.now() + timeBudgetMs;
+      let built = null;
+      for (let i = 0; i < 20 && !built; i++) built = buildSolution(tpl, sizeMode);
+      if (!built) return null;
+      const { solution, seeds, openCells } = built;
+
+      const lockedCoords = [];
+      const lockedSet = new Set();
+      const targetLockCount = sizeMode === 'large' ? 6 : 4;
+      Object.values(seeds).forEach(([r, c]) => {
+        const k = `${r},${c}`;
+        if (!lockedSet.has(k) && lockedCoords.length < targetLockCount) {
+          lockedSet.add(k);
+          lockedCoords.push([r, c]);
+        }
+      });
+
+      const hints = [];
+      const unlocked = openCells.filter(([r, c]) => !lockedSet.has(`${r},${c}`)).sort(() => Math.random() - 0.5);
+      const hintTarget = sizeMode === 'large' ? 4 : 3;
+      for (const [r, c] of unlocked) {
+        if (hints.length >= hintTarget) break;
+        const tileSyms = solution[r][c];
+        if (tileSyms.length >= 2) {
+          hints.push({ r, c, req: tileSyms[Math.floor(Math.random() * tileSyms.length)] });
+        }
+      }
+
+      const verifiedUnique = wantUnique
+        ? refineUntilUnique(tpl.grid, solution, lockedCoords, hints, tpl.syms, deadline)
+        : false;
+
+      return { label: tpl.label, grid: tpl.grid, solution, lockedCoords, hints, verifiedUnique };
+    }
+
+    const GENERATOR_SOURCE = [arraysEqualGen, buildSolution, countSolutions, refineUntilUnique, generatePuzzleData]
+      .map(f => f.toString()).join('\n') +
+      '\nself.onmessage = e => { const d = e.data; self.postMessage(generatePuzzleData(d.tpl, d.wantUnique, d.sizeMode, d.timeBudgetMs)); };';
+
+    let generatorWorker = null;
+    let generating = false;
+
+    function finishGeneration(data) {
+      generating = false;
+      generateBtn.disabled = false;
+      generateBtn.textContent = generateBtn.dataset.label || 'Generate';
+      if (!data) return;
+      const newLvl = {
+        name: `Gen #${generatedCounter++}: ${data.label}${data.verifiedUnique ? ' ★' : ''}`,
+        grid: data.grid,
+        solution: data.solution,
+        lockedCoords: data.lockedCoords,
+        hints: data.hints
+      };
       LEVELS.push(newLvl);
       currentLevelIdx = LEVELS.length - 1;
       rebuildLevelSelect();
       loadLevel(currentLevelIdx);
+    }
+
+    function generateAndLoadPuzzle() {
+      if (generating) return;
+      const sizeMode = sizeSelect ? sizeSelect.value : 'standard';
+      const pool = sizeMode === 'large' ? LARGE_TEMPLATES : STANDARD_TEMPLATES;
+      const tpl = pool[Math.floor(Math.random() * pool.length)];
+      const timeBudgetMs = sizeMode === 'large' ? 4000 : 2500;
+
+      generating = true;
+      generateBtn.dataset.label = generateBtn.textContent;
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Generating…';
+
+      const fallback = () => {
+        // Cheap, bounded generation without uniqueness search
+        finishGeneration(generatePuzzleData(tpl, false, sizeMode, 0));
+      };
+
+      let worker = null;
+      try {
+        if (!generatorWorker) {
+          generatorWorker = new Worker(URL.createObjectURL(new Blob([GENERATOR_SOURCE], { type: 'text/javascript' })));
+        }
+        worker = generatorWorker;
+      } catch (err) {
+        fallback();
+        return;
+      }
+
+      const watchdog = setTimeout(() => {
+        worker.terminate();
+        generatorWorker = null;
+        fallback();
+      }, timeBudgetMs + 6000);
+
+      worker.onmessage = e => {
+        clearTimeout(watchdog);
+        if (e.data) finishGeneration(e.data); else fallback();
+      };
+      worker.onerror = () => {
+        clearTimeout(watchdog);
+        worker.terminate();
+        generatorWorker = null;
+        fallback();
+      };
+      worker.postMessage({ tpl, wantUnique: requireUniqueSolution, sizeMode, timeBudgetMs });
     }
 
     function loadLevel(idx) {
