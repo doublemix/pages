@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Symbol Connect — Canvas Prototype</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    select,
+    button {
+      background: var(--surface-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    select {
+      max-width: 195px;
+    }
+
+    button:hover:not(:disabled) {
+      background: #3e4c63;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.hint-btn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--warning);
+      color: #fcd34d;
+    }
+
+    button.hint-btn:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.3);
+    }
+
+    button.gen-btn {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #7dd3fc;
+    }
+
+    button.gen-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.3);
+    }
+
+    button.toggle-btn {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+
+    button.toggle-btn.active {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--success);
+      color: #86efac;
+    }
+
+    #canvasContainer {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .win-banner {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      background: var(--success);
+      color: #052e16;
+      font-weight: 800;
+      padding: 9px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .win-banner.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .win-banner button {
+      background: #052e16;
+      color: #ffffff;
+      border: none;
+      padding: 5px 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      line-height: 1.5;
+      font-size: 0.92rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .modal ul {
+      padding-left: 18px;
+      margin: 12px 0;
+    }
+
+    .modal li {
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="controls-group">
+      <select id="levelSelect" aria-label="Select Puzzle"></select>
+      <select id="sizeSelect" aria-label="Board Size">
+        <option value="standard">Size: Standard</option>
+        <option value="large">Size: Large (6 Sym)</option>
+      </select>
+      <button id="generateBtn" class="gen-btn" title="Generate a fresh solvable puzzle">New Puzzle</button>
+      <button id="uniqueToggleBtn" class="toggle-btn active"
+        title="Toggle guaranteed unique solution for generated puzzles">Unique: ON</button>
+    </div>
+    <div class="controls-group">
+      <button id="hintBtn" class="hint-btn" title="Place one correct tile">Hint</button>
+      <button id="solveBtn" title="Reveal full solution">Solve</button>
+      <button id="undoBtn" title="Undo last move" disabled>Undo</button>
+      <button id="resetBtn" title="Reset Puzzle">Reset</button>
+      <button id="rulesBtn" title="How to Play">?</button>
+    </div>
+  </header>
+
+  <div id="canvasContainer">
+    <div class="win-banner" id="winBanner">
+      <span>Puzzle Solved!</span>
+      <button id="nextLevelBtn">Next Puzzle →</button>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal">
+      <h2>How to Play</h2>
+      <ul>
+        <li><strong>Goal:</strong> Drag or tap tiles from the bottom tray onto open board slots so that for <em>each
+            symbol</em>, all tiles containing that symbol form one orthogonally connected group (up, down, left,
+          right—no diagonals).</li>
+        <li><strong>Multi-Symbol Bridges:</strong> Tiles with multiple symbols belong to all of those symbol groups
+          simultaneously.</li>
+        <li><strong>Open Slots vs. Walls:</strong> Lighter recessed dashed squares are open slots. Dark hatched blocks
+          with an ✕ are solid walls that block tiles and paths.</li>
+        <li><strong>Locked Tiles:</strong> Pre-placed tiles with a corner lock cannot be moved.</li>
+        <li><strong>Ghost Hints:</strong> A faint symbol inside an open slot means the tile placed there <em>must</em>
+          include that symbol.</li>
+      </ul>
+      <div style="text-align: right; margin-top: 16px;">
+        <button id="closeRulesBtn" style="background: var(--accent); color: #0f172a; border: none;">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYMBOLS = {
+      C: { name: 'Circle', color: '#2563eb' },
+      T: { name: 'Triangle', color: '#dc2626' },
+      S: { name: 'Square', color: '#16a34a' },
+      X: { name: 'Cross', color: '#d97706' },
+      K: { name: 'Star', color: '#9333ea' },
+      D: { name: 'Diamond', color: '#1ba1a8' }
+    };
+
+    const ALL_SYM_KEYS = ['C', 'T', 'S', 'X', 'K', 'D'];
+
+    const LEVELS = [
+      {
+        name: "1. The Bridge (4×4)",
+        grid: [
+          ['.', '.', '.', '.'],
+          ['.', '#', '#', '.'],
+          ['.', '.', '.', '.'],
+          ['.', '.', '.', '.']
+        ],
+        solution: [
+          [['C'], ['C', 'S'], ['C', 'S'], ['S']],
+          [['C', 'X'], null, null, ['T', 'S']],
+          [['X'], ['T', 'X', 'K'], ['T', 'K'], ['T', 'S', 'K']],
+          [['X'], ['X', 'K'], ['T', 'K'], ['T', 'K']]
+        ],
+        lockedCoords: [[0, 0], [2, 3], [0, 3], [3, 0], [2, 1]],
+        hints: [
+          { r: 0, c: 1, req: 'C' },
+          { r: 1, c: 3, req: 'S' },
+          { r: 1, c: 0, req: 'X' },
+          { r: 2, c: 2, req: 'T' },
+          { r: 3, c: 1, req: 'K' },
+          { r: 3, c: 2, req: 'T' }
+        ]
+      },
+      {
+        name: "2. The Hourglass",
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['_', '.', '.', '.', '_'],
+          ['_', '#', '.', '#', '_'],
+          ['_', '.', '.', '.', '_'],
+          ['.', '.', '.', '.', '.']
+        ],
+        solution: [
+          [['T', 'X'], ['T', 'X'], ['C', 'X'], ['C', 'X'], ['C']],
+          [null, ['C', 'T'], ['C', 'T', 'X'], ['C', 'T'], null],
+          [null, null, ['T', 'X'], null, null],
+          [null, ['K'], ['T', 'S', 'X', 'K'], ['S'], null],
+          [['K'], ['K'], ['S', 'K'], ['S'], ['S']]
+        ],
+        lockedCoords: [[0, 4], [2, 2], [4, 4], [0, 0], [3, 3]],
+        hints: [
+          { r: 1, c: 1, req: 'T' },
+          { r: 3, c: 2, req: 'K' },
+          { r: 0, c: 3, req: 'X' },
+          { r: 4, c: 2, req: 'S' },
+          { r: 1, c: 2, req: 'C' }
+        ]
+      },
+      {
+        name: "3. The Vault (Hints)",
+        grid: [
+          ['_', '.', '.', '.', '_'],
+          ['.', '.', '#', '.', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '#', '.', '.'],
+          ['_', '.', '.', '.', '_']
+        ],
+        solution: [
+          [null, ['S'], ['S', 'K'], ['S', 'K'], null],
+          [['S'], ['S', 'X'], null, ['K'], ['C', 'K']],
+          [['S', 'X'], ['X'], ['T', 'X'], ['C', 'T', 'K'], ['C', 'T', 'K']],
+          [['S', 'X'], ['X'], null, ['C', 'T'], ['C', 'T']],
+          [null, ['X'], ['T'], ['C', 'T'], null]
+        ],
+        lockedCoords: [[3, 4], [2, 2], [0, 1], [3, 0], [1, 3]],
+        hints: [
+          { r: 0, c: 2, req: 'K' },
+          { r: 3, c: 3, req: 'C' },
+          { r: 2, c: 3, req: 'C' },
+          { r: 1, c: 0, req: 'S' },
+          { r: 2, c: 4, req: 'K' },
+          { r: 1, c: 1, req: 'X' },
+          { r: 2, c: 0, req: 'X' }
+        ]
+      },
+      {
+        name: "4. Twin Pillars",
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ],
+        solution: [
+          [['S', 'X'], ['S', 'X'], ['C', 'S', 'X'], ['S'], ['T', 'S']],
+          [['X', 'K'], null, ['C'], null, ['T', 'S']],
+          [['X', 'K'], null, ['C'], null, ['T', 'S']],
+          [['X', 'K'], ['C', 'K'], ['C', 'T', 'K'], ['C', 'T'], ['T']]
+        ],
+        lockedCoords: [[2, 2], [3, 4], [0, 3], [0, 0]],
+        hints: [
+          { r: 1, c: 0, req: 'K' },
+          { r: 3, c: 1, req: 'C' },
+          { r: 0, c: 2, req: 'C' }
+        ]
+      },
+      {
+        name: "5. Grand Citadel (6×6 • 6 Sym)",
+        grid: [
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '.', '#', '.'],
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '.', '#', '.'],
+          ['.', '.', '.', '.', '.', '.']
+        ],
+        solution: [
+          [['S'], ['C'], ['C'], ['C', 'T'], ['C', 'T'], ['C', 'T']],
+          [['S'], null, ['C', 'K'], ['C', 'T'], null, ['T', 'D']],
+          [['S', 'K'], ['C', 'S'], ['C', 'S', 'K'], ['K', 'D'], ['T', 'D'], ['T', 'D']],
+          [['S', 'K'], ['S', 'K'], ['S', 'K'], ['X', 'K'], ['T', 'K', 'D'], ['T', 'D']],
+          [['S', 'X'], null, ['X'], ['X'], null, ['D']],
+          [['X'], ['X'], ['X'], ['X'], ['X', 'D'], ['D']]
+        ],
+        lockedCoords: [[0, 1], [1, 5], [2, 0], [5, 0], [3, 3], [5, 5], [0, 2], [2, 4]],
+        hints: [
+          { r: 3, c: 5, req: 'D' },
+          { r: 1, c: 2, req: 'K' },
+          { r: 2, c: 2, req: 'C' },
+          { r: 1, c: 3, req: 'C' },
+          { r: 0, c: 4, req: 'C' },
+          { r: 0, c: 5, req: 'C' },
+          { r: 2, c: 1, req: 'C' },
+          { r: 2, c: 3, req: 'K' },
+          { r: 3, c: 4, req: 'T' },
+          { r: 4, c: 0, req: 'S' }
+        ]
+      }
+    ];
+
+    function verifyAllLevels() {
+      LEVELS.forEach((lvl, idx) => {
+        const rows = lvl.grid.length;
+        const cols = lvl.grid[0].length;
+        const symsInLvl = new Set();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (lvl.grid[r][c] === '.' && lvl.solution[r][c]) {
+              lvl.solution[r][c].forEach(s => symsInLvl.add(s));
+            }
+          }
+        }
+        symsInLvl.forEach(sym => {
+          const coords = [];
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (lvl.grid[r][c] === '.' && lvl.solution[r][c] && lvl.solution[r][c].includes(sym)) {
+                coords.push([r, c]);
+              }
+            }
+          }
+          if (coords.length <= 1) return;
+          const visited = new Set([`${coords[0][0]},${coords[0][1]}`]);
+          const queue = [coords[0]];
+          const coordSet = new Set(coords.map(([r, c]) => `${r},${c}`));
+          while (queue.length > 0) {
+            const [cr, cc] = queue.shift();
+            for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const key = `${cr + dr},${cc + dc}`;
+              if (coordSet.has(key) && !visited.has(key)) {
+                visited.add(key);
+                queue.push([cr + dr, cc + dc]);
+              }
+            }
+          }
+          if (visited.size !== coords.length) {
+            console.warn(`Level ${idx + 1} (${lvl.name}) symbol ${sym} is disconnected!`);
+          }
+        });
+      });
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+    const levelSelect = document.getElementById('levelSelect');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const generateBtn = document.getElementById('generateBtn');
+    const uniqueToggleBtn = document.getElementById('uniqueToggleBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const solveBtn = document.getElementById('solveBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const rulesBtn = document.getElementById('rulesBtn');
+    const closeRulesBtn = document.getElementById('closeRulesBtn');
+    const rulesModal = document.getElementById('rulesModal');
+    const winBanner = document.getElementById('winBanner');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+    let currentLevelIdx = 0;
+    let boardState = [];
+    let bankTiles = [];
+    let historyStack = [];
+    let selectedSource = null;
+    let dragState = null;
+    let hoverTarget = null;
+    let requireUniqueSolution = true;
+    let generatedCounter = 1;
+
+    const layout = {
+      width: 0,
+      height: 0,
+      cellSize: 60,
+      bankSize: 48,
+      statusY: 24,
+      boardRects: [],
+      bankRects: [],
+      trayRect: { x: 0, y: 0, w: 0, h: 0 }
+    };
+
+    function arraysEqual(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      const sa = [...a].sort();
+      const sb = [...b].sort();
+      return sa.every((val, i) => val === sb[i]);
+    }
+
+    function pushHistory() {
+      historyStack.push({
+        boardState: boardState.map(row => row.map(cell => (cell ? { ...cell, syms: [...cell.syms] } : null))),
+        bankTiles: bankTiles.map(t => ({ ...t, syms: [...t.syms] }))
+      });
+      undoBtn.disabled = false;
+    }
+
+    function undoMove() {
+      if (historyStack.length === 0) return;
+      const prev = historyStack.pop();
+      boardState = prev.boardState;
+      bankTiles = prev.bankTiles;
+      selectedSource = null;
+      dragState = null;
+      undoBtn.disabled = historyStack.length === 0;
+      computeLayout();
+      updateUIState();
+      draw();
+    }
+
+    function solvePuzzle() {
+      const lvl = LEVELS[currentLevelIdx];
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+      pushHistory();
+      let idCounter = 100;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (lvl.grid[r][c] !== '.') {
+            boardState[r][c] = null;
+            continue;
+          }
+          const wasLocked = boardState[r][c] && boardState[r][c].locked;
+          boardState[r][c] = {
+            id: idCounter++,
+            syms: [...lvl.solution[r][c]],
+            locked: wasLocked
+          };
+        }
+      }
+      bankTiles = [];
+      selectedSource = null;
+      dragState = null;
+      computeLayout();
+      updateUIState();
+      draw();
+    }
+
+    function rebuildLevelSelect() {
+      levelSelect.innerHTML = '';
+      LEVELS.forEach((lvl, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = lvl.name;
+        levelSelect.appendChild(opt);
+      });
+      levelSelect.value = currentLevelIdx;
+    }
+
+    levelSelect.addEventListener('change', (e) => {
+      loadLevel(parseInt(e.target.value, 10));
+    });
+
+    generateBtn.addEventListener('click', generateAndLoadPuzzle);
+
+    uniqueToggleBtn.addEventListener('click', () => {
+      requireUniqueSolution = !requireUniqueSolution;
+      uniqueToggleBtn.textContent = requireUniqueSolution ? 'Unique: ON' : 'Unique: OFF';
+      uniqueToggleBtn.classList.toggle('active', requireUniqueSolution);
+    });
+
+    hintBtn.addEventListener('click', applyHint);
+    solveBtn.addEventListener('click', solvePuzzle);
+    undoBtn.addEventListener('click', undoMove);
+    resetBtn.addEventListener('click', () => loadLevel(currentLevelIdx));
+
+    nextLevelBtn.addEventListener('click', () => {
+      if (currentLevelIdx + 1 < LEVELS.length) {
+        loadLevel(currentLevelIdx + 1);
+        rebuildLevelSelect();
+      } else {
+        generateAndLoadPuzzle();
+      }
+    });
+
+    rulesBtn.addEventListener('click', () => rulesModal.classList.add('show'));
+    closeRulesBtn.addEventListener('click', () => rulesModal.classList.remove('show'));
+    rulesModal.addEventListener('click', (e) => {
+      if (e.target === rulesModal) rulesModal.classList.remove('show');
+    });
+
+
+    const STANDARD_TEMPLATES = [
+      {
+        label: "4×5 Corridor",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "5×5 Cross",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['_', '.', '.', '.', '_'],
+          ['.', '.', '#', '.', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '#', '.', '.'],
+          ['_', '.', '.', '.', '_']
+        ]
+      },
+      {
+        label: "5×5 Courtyard",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "4×5 Twin Bridges",
+        syms: ['C', 'T', 'S', 'X', 'K'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '#', '.', '.'],
+          ['.', '.', '#', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      }
+    ];
+
+    const LARGE_TEMPLATES = [
+      {
+        label: "6×6 Citadel (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '.', '#', '.'],
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '.', '#', '.'],
+          ['.', '.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "5×6 Gallery (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['.', '.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.', '.'],
+          ['.', '.', '.', '.', '#', '.'],
+          ['.', '#', '.', '.', '.', '.'],
+          ['.', '.', '.', '.', '.', '.']
+        ]
+      },
+      {
+        label: "6×6 Diamond (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['_', '_', '.', '.', '_', '_'],
+          ['_', '.', '.', '.', '.', '_'],
+          ['.', '.', '#', '#', '.', '.'],
+          ['.', '.', '#', '#', '.', '.'],
+          ['_', '.', '.', '.', '.', '_'],
+          ['_', '_', '.', '.', '_', '_']
+        ]
+      },
+      {
+        label: "6×5 Catacombs (6 Sym)",
+        syms: ['C', 'T', 'S', 'X', 'K', 'D'],
+        grid: [
+          ['.', '.', '.', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.'],
+          ['.', '.', '#', '.', '.'],
+          ['.', '#', '.', '#', '.'],
+          ['.', '.', '.', '.', '.']
+        ]
+      }
+    ];
+
+    // ---- Puzzle generation ----
+    // These functions are self-contained (no outer-scope references) so they can be
+    // serialized into a Web Worker, keeping the main thread responsive.
+
+    function arraysEqualGen(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      const sa = [...a].sort();
+      const sb = [...b].sort();
+      return sa.every((val, i) => val === sb[i]);
+    }
+
+    // Builds a solution where every symbol's cells are connected BY CONSTRUCTION:
+    // each symbol grows a connected region from a seed (regions partition the board),
+    // then extra symbols are only added to cells adjacent to a cell already holding them.
+    function buildSolution(tpl, sizeMode) {
+      const activeSyms = tpl.syms;
+      const grid = tpl.grid;
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const key = (r, c) => `${r},${c}`;
+      const openCells = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) if (grid[r][c] === '.') openCells.push([r, c]);
+      }
+      const isOpen = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && grid[r][c] === '.';
+      const nbrs = (r, c) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
+        .map(([dr, dc]) => [r + dr, c + dc]).filter(([nr, nc]) => isOpen(nr, nc));
+      const shuffle = arr => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+      const maxCluster = sizeMode === 'large' ? 9 : 7;
+
+      function validate(cellSyms) {
+        for (const [r, c] of openCells) if (cellSyms.get(key(r, c)).size === 0) return false;
+        for (const sym of activeSyms) {
+          const cells = openCells.filter(([r, c]) => cellSyms.get(key(r, c)).has(sym));
+          if (cells.length === 0) return false;
+          const seen = new Set([key(cells[0][0], cells[0][1])]);
+          const stack = [cells[0]];
+          while (stack.length) {
+            const [cr, cc] = stack.pop();
+            for (const [nr, nc] of nbrs(cr, cc)) {
+              const k = key(nr, nc);
+              if (!seen.has(k) && cellSyms.get(k).has(sym)) { seen.add(k); stack.push([nr, nc]); }
+            }
+          }
+          if (seen.size !== cells.length) return false;
+        }
+        return true;
+      }
+
+      let best = null;
+      let bestScore = -Infinity;
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const cellSyms = new Map(openCells.map(([r, c]) => [key(r, c), new Set()]));
+        const shuffled = shuffle([...openCells]);
+
+        // Farthest-point seeding
+        const seeds = {};
+        const seedList = [shuffled[0]];
+        while (seedList.length < activeSyms.length) {
+          let pick = null, pd = -1;
+          for (const cand of shuffled) {
+            const d = Math.min(...seedList.map(s => Math.abs(s[0] - cand[0]) + Math.abs(s[1] - cand[1])));
+            if (d > pd) { pd = d; pick = cand; }
+          }
+          seedList.push(pick);
+        }
+        shuffle(seedList);
+        const regions = {};
+        activeSyms.forEach((sym, i) => {
+          seeds[sym] = seedList[i];
+          regions[sym] = [seedList[i]];
+          cellSyms.get(key(seedList[i][0], seedList[i][1])).add(sym);
+        });
+
+        // Balanced region growth
+        const owned = new Set(seedList.map(([r, c]) => key(r, c)));
+        while (owned.size < openCells.length) {
+          const order = shuffle([...activeSyms]).sort((a, b) => regions[a].length - regions[b].length);
+          let grew = false;
+          for (const sym of order) {
+            const options = [];
+            for (const [r, c] of regions[sym]) {
+              for (const [nr, nc] of nbrs(r, c)) if (!owned.has(key(nr, nc))) options.push([nr, nc]);
+            }
+            if (options.length === 0) continue;
+            const [nr, nc] = options[Math.floor(Math.random() * options.length)];
+            owned.add(key(nr, nc));
+            regions[sym].push([nr, nc]);
+            cellSyms.get(key(nr, nc)).add(sym);
+            grew = true;
+            break;
+          }
+          if (!grew) break;
+        }
+        if (owned.size < openCells.length) continue;
+
+        // Overlaps: a cell may adopt a symbol from an adjacent cell (keeps connectivity)
+        const junctionCount = sizeMode === 'large' ? 3 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2);
+        const junctions = new Set(
+          shuffle(openCells.filter(([r, c]) => nbrs(r, c).length >= 3)).slice(0, junctionCount).map(([r, c]) => key(r, c))
+        );
+        const clusterSize = sym => openCells.reduce((n, [r, c]) => n + (cellSyms.get(key(r, c)).has(sym) ? 1 : 0), 0);
+        const targetOverlaps = Math.round(openCells.length * 0.6);
+        let overlaps = 0;
+        for (let tries = 0; tries < 400 && overlaps < targetOverlaps; tries++) {
+          const [r, c] = openCells[Math.floor(Math.random() * openCells.length)];
+          const mine = cellSyms.get(key(r, c));
+          const cap = junctions.has(key(r, c)) ? 5 : 3;
+          if (mine.size >= cap) continue;
+          const cands = new Set();
+          for (const [nr, nc] of nbrs(r, c)) {
+            cellSyms.get(key(nr, nc)).forEach(s => { if (!mine.has(s)) cands.add(s); });
+          }
+          const arr = [...cands].filter(s => clusterSize(s) < maxCluster);
+          if (arr.length === 0) continue;
+          mine.add(arr[Math.floor(Math.random() * arr.length)]);
+          overlaps++;
+        }
+        // Hubs hold 4-5 symbols
+        for (const jk of junctions) {
+          const target = 4 + (Math.random() < 0.4 ? 1 : 0);
+          const [r, c] = jk.split(',').map(Number);
+          const mine = cellSyms.get(jk);
+          for (const [nr, nc] of shuffle(nbrs(r, c))) {
+            if (mine.size >= target) break;
+            for (const s of cellSyms.get(key(nr, nc))) {
+              if (!mine.has(s) && clusterSize(s) < maxCluster) { mine.add(s); break; }
+            }
+          }
+        }
+
+        if (!validate(cellSyms)) continue;
+
+        let c2 = 0, c3 = 0, c45 = 0;
+        for (const [r, c] of openCells) {
+          const sz = cellSyms.get(key(r, c)).size;
+          if (sz === 2) c2++;
+          else if (sz === 3) c3++;
+          else if (sz >= 4) c45++;
+        }
+        const score = c2 * 3 + c3 * 4 + Math.min(c45, junctions.size) * 6 - Math.max(0, c45 - junctions.size) * 20;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { cellSyms, seeds };
+        }
+      }
+      if (!best) return null;
+
+      const solution = Array.from({ length: rows }, () => Array(cols).fill(null));
+      for (const [r, c] of openCells) {
+        solution[r][c] = activeSyms.filter(s => best.cellSyms.get(key(r, c)).has(s));
+      }
+      return { solution, seeds: best.seeds, openCells };
+    }
+
+    // Exact solution counter. Aborts (aborted=true) when the node budget or the
+    // absolute deadline (ms timestamp) is exceeded, so it can never run away.
+    function countSolutions(grid, solution, lockedCoords, hints, activeSyms, maxLimit, nodeBudget, deadline) {
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const lockedMap = new Set(lockedCoords.map(([r, c]) => `${r},${c}`));
+      const hintMap = new Map(hints.map(h => [`${h.r},${h.c}`, h.req]));
+
+      const openSlots = [];
+      const fixedBoard = Array.from({ length: rows }, () => Array(cols).fill(null));
+      const poolCounts = new Map();
+      const poolSigSyms = new Map();
+      const totalSymTargets = {};
+      activeSyms.forEach(s => { totalSymTargets[s] = 0; });
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c] !== '.') continue;
+          const syms = solution[r][c];
+          syms.forEach(s => { totalSymTargets[s]++; });
+          if (lockedMap.has(`${r},${c}`)) {
+            fixedBoard[r][c] = syms;
+          } else {
+            openSlots.push({ r, c, req: hintMap.get(`${r},${c}`) || null });
+            const sig = syms.join(',');
+            poolCounts.set(sig, (poolCounts.get(sig) || 0) + 1);
+            poolSigSyms.set(sig, syms);
+          }
+        }
+      }
+
+      // Hinted slots first, then slots next to already-fixed cells (keeps pruning effective)
+      const placed = new Set(lockedCoords.map(([r, c]) => `${r},${c}`));
+      const ordered = [];
+      const remaining = [...openSlots];
+      while (remaining.length) {
+        let bi = 0, bs = -Infinity;
+        remaining.forEach((s, i) => {
+          let adj = 0;
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (placed.has(`${s.r + dr},${s.c + dc}`)) adj++;
+          const sc = (s.req ? 10 : 0) + adj;
+          if (sc > bs) { bs = sc; bi = i; }
+        });
+        const [s] = remaining.splice(bi, 1);
+        ordered.push(s);
+        placed.add(`${s.r},${s.c}`);
+      }
+
+      const distinctSigs = [...poolCounts.keys()];
+      const found = [];
+      let nodes = 0;
+      let aborted = false;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+      function isPartialReachable(board) {
+        for (const sym of activeSyms) {
+          const targetCount = totalSymTargets[sym];
+          if (targetCount <= 1) continue;
+          let start = null;
+          let placedCount = 0;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const cell = board[r][c];
+              if (cell && cell.includes(sym)) {
+                placedCount++;
+                if (!start) start = [r, c];
+              }
+            }
+          }
+          if (placedCount === 0) continue;
+          const visited = new Set([`${start[0]},${start[1]}`]);
+          const queue = [start];
+          let reachedPlaced = 0;
+          let maxPossible = 0;
+          for (let qi = 0; qi < queue.length; qi++) {
+            const [cr, cc] = queue[qi];
+            const cell = board[cr][cc];
+            if (cell && cell.includes(sym)) reachedPlaced++;
+            maxPossible++;
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || grid[nr][nc] !== '.') continue;
+              const k = `${nr},${nc}`;
+              if (visited.has(k)) continue;
+              const nCell = board[nr][nc];
+              if (nCell === null || nCell.includes(sym)) { visited.add(k); queue.push([nr, nc]); }
+            }
+          }
+          if (maxPossible < targetCount) return false;
+          if (placedCount === targetCount && reachedPlaced < targetCount) return false;
+        }
+        return true;
+      }
+
+      function backtrack(slotIdx, board) {
+        if (aborted || found.length >= maxLimit) return;
+        if (++nodes > nodeBudget || ((nodes & 255) === 0 && Date.now() > deadline)) { aborted = true; return; }
+        if (slotIdx === ordered.length) {
+          found.push(board.map(row => row.map(cell => (cell ? [...cell] : null))));
+          return;
+        }
+        const { r, c, req } = ordered[slotIdx];
+        for (const sig of distinctSigs) {
+          const rem = poolCounts.get(sig);
+          if (rem <= 0) continue;
+          const syms = poolSigSyms.get(sig);
+          if (req && !syms.includes(req)) continue;
+          poolCounts.set(sig, rem - 1);
+          board[r][c] = syms;
+          if (isPartialReachable(board)) backtrack(slotIdx + 1, board);
+          board[r][c] = null;
+          poolCounts.set(sig, rem);
+          if (aborted || found.length >= maxLimit) return;
+        }
+      }
+
+      backtrack(0, fixedBoard);
+      return { count: found.length, solutions: found, aborted };
+    }
+
+    // Adds clues until the solution is provably unique, or gives up at the deadline.
+    // Returns true only if uniqueness was fully verified.
+    function refineUntilUnique(grid, solution, lockedCoords, hints, activeSyms, deadline) {
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const lockedSet = new Set(lockedCoords.map(([r, c]) => `${r},${c}`));
+      const hintSet = new Set(hints.map(h => `${h.r},${h.c}`));
+      const nodeBudget = 60000;
+
+      for (let step = 0; step < 60; step++) {
+        if (Date.now() > deadline) return false;
+        const res = countSolutions(grid, solution, lockedCoords, hints, activeSyms, 2, nodeBudget, deadline);
+
+        if (res.aborted && res.solutions.length < 2) {
+          // Search too hard: simplify by locking a multi-symbol unlocked tile
+          const cands = [];
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (grid[r][c] === '.' && !lockedSet.has(`${r},${c}`)) cands.push([r, c]);
+            }
+          }
+          if (cands.length === 0) return false;
+          cands.sort((a, b) => solution[b[0]][b[1]].length - solution[a[0]][a[1]].length + (Math.random() - 0.5));
+          const [r, c] = cands[0];
+          lockedCoords.push([r, c]);
+          lockedSet.add(`${r},${c}`);
+          const idx = hints.findIndex(h => h.r === r && h.c === c);
+          if (idx !== -1) { hints.splice(idx, 1); hintSet.delete(`${r},${c}`); }
+          continue;
+        }
+        if (res.count <= 1) return res.count === 1;
+
+        const altSol = res.solutions.find(s => {
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (grid[r][c] === '.' && !arraysEqualGen(s[r][c], solution[r][c])) return true;
+            }
+          }
+          return false;
+        });
+        if (!altSol) return false;
+
+        let added = false;
+        for (let r = 0; r < rows && !added; r++) {
+          for (let c = 0; c < cols && !added; c++) {
+            if (grid[r][c] !== '.') continue;
+            const k = `${r},${c}`;
+            if (lockedSet.has(k) || hintSet.has(k)) continue;
+            const diffSym = solution[r][c].find(s => !altSol[r][c].includes(s));
+            if (diffSym) {
+              hints.push({ r, c, req: diffSym });
+              hintSet.add(k);
+              added = true;
+            }
+          }
+        }
+        for (let r = 0; r < rows && !added; r++) {
+          for (let c = 0; c < cols && !added; c++) {
+            if (grid[r][c] !== '.') continue;
+            const k = `${r},${c}`;
+            if (lockedSet.has(k)) continue;
+            if (!arraysEqualGen(solution[r][c], altSol[r][c])) {
+              lockedCoords.push([r, c]);
+              lockedSet.add(k);
+              const idx = hints.findIndex(h => h.r === r && h.c === c);
+              if (idx !== -1) { hints.splice(idx, 1); hintSet.delete(k); }
+              added = true;
+            }
+          }
+        }
+        if (!added) return false;
+      }
+      return false;
+    }
+
+    function generatePuzzleData(tpl, wantUnique, sizeMode, timeBudgetMs) {
+      const deadline = Date.now() + timeBudgetMs;
+      let built = null;
+      for (let i = 0; i < 20 && !built; i++) built = buildSolution(tpl, sizeMode);
+      if (!built) return null;
+      const { solution, seeds, openCells } = built;
+
+      const lockedCoords = [];
+      const lockedSet = new Set();
+      const targetLockCount = sizeMode === 'large' ? 6 : 4;
+      Object.values(seeds).forEach(([r, c]) => {
+        const k = `${r},${c}`;
+        if (!lockedSet.has(k) && lockedCoords.length < targetLockCount) {
+          lockedSet.add(k);
+          lockedCoords.push([r, c]);
+        }
+      });
+
+      const hints = [];
+      const unlocked = openCells.filter(([r, c]) => !lockedSet.has(`${r},${c}`)).sort(() => Math.random() - 0.5);
+      const hintTarget = sizeMode === 'large' ? 4 : 3;
+      for (const [r, c] of unlocked) {
+        if (hints.length >= hintTarget) break;
+        const tileSyms = solution[r][c];
+        if (tileSyms.length >= 2) {
+          hints.push({ r, c, req: tileSyms[Math.floor(Math.random() * tileSyms.length)] });
+        }
+      }
+
+      const verifiedUnique = wantUnique
+        ? refineUntilUnique(tpl.grid, solution, lockedCoords, hints, tpl.syms, deadline)
+        : false;
+
+      return { label: tpl.label, grid: tpl.grid, solution, lockedCoords, hints, verifiedUnique };
+    }
+
+    const GENERATOR_SOURCE = [arraysEqualGen, buildSolution, countSolutions, refineUntilUnique, generatePuzzleData]
+      .map(f => f.toString()).join('\n') +
+      '\nself.onmessage = e => { const d = e.data; self.postMessage(generatePuzzleData(d.tpl, d.wantUnique, d.sizeMode, d.timeBudgetMs)); };';
+
+    let generatorWorker = null;
+    let generating = false;
+
+    function finishGeneration(data) {
+      generating = false;
+      generateBtn.disabled = false;
+      generateBtn.textContent = generateBtn.dataset.label || 'Generate';
+      if (!data) return;
+      const newLvl = {
+        name: `Gen #${generatedCounter++}: ${data.label}${data.verifiedUnique ? ' ★' : ''}`,
+        grid: data.grid,
+        solution: data.solution,
+        lockedCoords: data.lockedCoords,
+        hints: data.hints
+      };
+      LEVELS.push(newLvl);
+      currentLevelIdx = LEVELS.length - 1;
+      rebuildLevelSelect();
+      loadLevel(currentLevelIdx);
+    }
+
+    function generateAndLoadPuzzle() {
+      if (generating) return;
+      const sizeMode = sizeSelect ? sizeSelect.value : 'standard';
+      const pool = sizeMode === 'large' ? LARGE_TEMPLATES : STANDARD_TEMPLATES;
+      const tpl = pool[Math.floor(Math.random() * pool.length)];
+      const timeBudgetMs = sizeMode === 'large' ? 4000 : 2500;
+
+      generating = true;
+      generateBtn.dataset.label = generateBtn.textContent;
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Generating…';
+
+      const fallback = () => {
+        // Cheap, bounded generation without uniqueness search
+        finishGeneration(generatePuzzleData(tpl, false, sizeMode, 0));
+      };
+
+      let worker = null;
+      try {
+        if (!generatorWorker) {
+          generatorWorker = new Worker(URL.createObjectURL(new Blob([GENERATOR_SOURCE], { type: 'text/javascript' })));
+        }
+        worker = generatorWorker;
+      } catch (err) {
+        fallback();
+        return;
+      }
+
+      const watchdog = setTimeout(() => {
+        worker.terminate();
+        generatorWorker = null;
+        fallback();
+      }, timeBudgetMs + 6000);
+
+      worker.onmessage = e => {
+        clearTimeout(watchdog);
+        if (e.data) finishGeneration(e.data); else fallback();
+      };
+      worker.onerror = () => {
+        clearTimeout(watchdog);
+        worker.terminate();
+        generatorWorker = null;
+        fallback();
+      };
+      worker.postMessage({ tpl, wantUnique: requireUniqueSolution, sizeMode, timeBudgetMs });
+    }
+
+    function loadLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+
+      boardState = Array.from({ length: rows }, () => Array(cols).fill(null));
+      bankTiles = [];
+      historyStack = [];
+      selectedSource = null;
+      dragState = null;
+      undoBtn.disabled = true;
+
+      const lockedSet = new Set(lvl.lockedCoords.map(([r, c]) => `${r},${c}`));
+      let idCounter = 1;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (lvl.grid[r][c] !== '.') continue;
+          const syms = [...lvl.solution[r][c]];
+          if (lockedSet.has(`${r},${c}`)) {
+            boardState[r][c] = { id: idCounter++, syms, locked: true };
+          } else {
+            bankTiles.push({ id: idCounter++, syms, locked: false });
+          }
+        }
+      }
+
+      for (let i = bankTiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bankTiles[i], bankTiles[j]] = [bankTiles[j], bankTiles[i]];
+      }
+
+      computeLayout();
+      updateUIState();
+      draw();
+    }
+
+    function applyHint() {
+      const lvl = LEVELS[currentLevelIdx];
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+
+      const wrongSlots = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (lvl.grid[r][c] !== '.') continue;
+          const cur = boardState[r][c];
+          const target = lvl.solution[r][c];
+          if (!cur || !arraysEqual(cur.syms, target)) {
+            wrongSlots.push({ r, c, target });
+          }
+        }
+      }
+      if (wrongSlots.length === 0) return;
+
+      const pick = wrongSlots[Math.floor(Math.random() * wrongSlots.length)];
+      pushHistory();
+
+      let foundInBankIdx = bankTiles.findIndex(t => arraysEqual(t.syms, pick.target));
+      if (foundInBankIdx !== -1) {
+        const tile = bankTiles.splice(foundInBankIdx, 1)[0];
+        if (boardState[pick.r][pick.c]) {
+          bankTiles.push(boardState[pick.r][pick.c]);
+        }
+        boardState[pick.r][pick.c] = tile;
+      } else {
+        let swapped = false;
+        for (let r = 0; r < rows && !swapped; r++) {
+          for (let c = 0; c < cols && !swapped; c++) {
+            const cur = boardState[r][c];
+            if (cur && !cur.locked && arraysEqual(cur.syms, pick.target) && !arraysEqual(lvl.solution[r][c], cur.syms)) {
+              boardState[r][c] = boardState[pick.r][pick.c];
+              boardState[pick.r][pick.c] = cur;
+              swapped = true;
+            }
+          }
+        }
+        if (!swapped) {
+          if (boardState[pick.r][pick.c]) bankTiles.push(boardState[pick.r][pick.c]);
+          boardState[pick.r][pick.c] = { id: Date.now(), syms: [...pick.target], locked: false };
+        }
+      }
+
+      selectedSource = null;
+      computeLayout();
+      updateUIState();
+      draw();
+    }
+
+    function evaluateBoard() {
+      const lvl = LEVELS[currentLevelIdx];
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+
+      const activeSyms = new Set();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (lvl.grid[r][c] === '.' && lvl.solution[r][c]) {
+            lvl.solution[r][c].forEach(s => activeSyms.add(s));
+          }
+        }
+      }
+
+      const status = {};
+      let allConnected = true;
+
+      ALL_SYM_KEYS.forEach(sym => {
+        if (!activeSyms.has(sym)) return;
+        const coords = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const t = boardState[r][c];
+            if (t && t.syms.includes(sym)) coords.push([r, c]);
+          }
+        }
+        const inBank = bankTiles.some(t => t.syms.includes(sym));
+
+        if (coords.length === 0) {
+          status[sym] = 'empty';
+          allConnected = false;
+          return;
+        }
+
+        const visited = new Set([`${coords[0][0]},${coords[0][1]}`]);
+        const queue = [coords[0]];
+        const coordSet = new Set(coords.map(([r, c]) => `${r},${c}`));
+        while (queue.length > 0) {
+          const [cr, cc] = queue.shift();
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const key = `${cr + dr},${cc + dc}`;
+            if (coordSet.has(key) && !visited.has(key)) {
+              visited.add(key);
+              queue.push([cr + dr, cc + dc]);
+            }
+          }
+        }
+
+        const singleComp = visited.size === coords.length;
+        if (singleComp && !inBank) {
+          status[sym] = 'connected';
+        } else if (!singleComp) {
+          status[sym] = 'disconnected';
+          allConnected = false;
+        } else {
+          status[sym] = 'partial';
+          allConnected = false;
+        }
+      });
+
+      let allHintsOk = true;
+      lvl.hints.forEach(h => {
+        const t = boardState[h.r][h.c];
+        if (!t || !t.syms.includes(h.req)) allHintsOk = false;
+      });
+
+      const isSolved = bankTiles.length === 0 && allConnected && allHintsOk;
+      return { status, isSolved };
+    }
+
+    function updateUIState() {
+      const { isSolved } = evaluateBoard();
+      winBanner.classList.toggle('show', isSolved);
+      hintBtn.disabled = isSolved;
+    }
+
+    function computeLayout() {
+      const lvl = LEVELS[currentLevelIdx];
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+      const W = layout.width;
+      const H = layout.height;
+      if (W <= 0 || H <= 0) return;
+
+      const statusHeight = 46;
+      const trayTopMargin = 12;
+      const maxBankCols = Math.max(5, Math.min(9, Math.floor((W - 36) / 52)));
+      const totalBankCount = Math.max(1, bankTiles.length);
+      const bankRows = Math.ceil(totalBankCount / maxBankCols);
+      const bankGap = 7;
+
+      const tentativeBankSize = Math.max(38, Math.min(54, Math.floor((W - 36 - (maxBankCols - 1) * bankGap) / maxBankCols)));
+      const trayHeight = Math.max(66, bankRows * tentativeBankSize + (bankRows - 1) * bankGap + 24);
+
+      const availBoardW = W - 28;
+      const availBoardH = Math.max(150, H - statusHeight - trayHeight - trayTopMargin - 16);
+      const cellGap = 6;
+      const maxCellW = Math.floor((availBoardW - (cols - 1) * cellGap) / cols);
+      const maxCellH = Math.floor((availBoardH - (rows - 1) * cellGap) / rows);
+      const cellSize = Math.max(38, Math.min(72, maxCellW, maxCellH));
+      layout.cellSize = cellSize;
+
+      const boardW = cols * cellSize + (cols - 1) * cellGap;
+      const boardH = rows * cellSize + (rows - 1) * cellGap;
+      const boardStartX = Math.floor((W - boardW) / 2);
+      const boardStartY = Math.floor(statusHeight + (availBoardH - boardH) / 2);
+
+      layout.boardRects = [];
+      for (let r = 0; r < rows; r++) {
+        const rowArr = [];
+        for (let c = 0; c < cols; c++) {
+          rowArr.push({
+            r,
+            c,
+            x: boardStartX + c * (cellSize + cellGap),
+            y: boardStartY + r * (cellSize + cellGap),
+            w: cellSize,
+            h: cellSize
+          });
+        }
+        layout.boardRects.push(rowArr);
+      }
+
+      const trayY = H - trayHeight;
+      layout.trayRect = { x: 0, y: trayY, w: W, h: trayHeight };
+      layout.bankSize = tentativeBankSize;
+
+      const bankCols = Math.min(maxBankCols, totalBankCount);
+      const actualBankRows = Math.ceil(bankTiles.length / maxBankCols);
+      const totalBankH = actualBankRows * tentativeBankSize + Math.max(0, actualBankRows - 1) * bankGap;
+      const bankStartY = trayY + Math.floor((trayHeight - totalBankH) / 2);
+
+      layout.bankRects = bankTiles.map((_, idx) => {
+        const br = Math.floor(idx / maxBankCols);
+        const bc = idx % maxBankCols;
+        const itemsInThisRow = br === actualBankRows - 1 ? bankTiles.length - br * maxBankCols : maxBankCols;
+        const rowW = itemsInThisRow * tentativeBankSize + (itemsInThisRow - 1) * bankGap;
+        const rowStartX = Math.floor((W - rowW) / 2);
+        return {
+          index: idx,
+          x: rowStartX + bc * (tentativeBankSize + bankGap),
+          y: bankStartY + br * (tentativeBankSize + bankGap),
+          w: tentativeBankSize,
+          h: tentativeBankSize
+        };
+      });
+    }
+
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      layout.width = rect.width;
+      layout.height = rect.height;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      computeLayout();
+      draw();
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawSymbolGlyph(symKey, cx, cy, radius, alpha = 1) {
+      const sym = SYMBOLS[symKey];
+      if (!sym) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = sym.color;
+      ctx.strokeStyle = sym.color;
+      ctx.lineWidth = Math.max(1.8, radius * 0.24);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (symKey === 'C') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.82, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (symKey === 'T') {
+        const r = radius * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r * 0.9, cy + r * 0.72);
+        ctx.lineTo(cx - r * 0.9, cy + r * 0.72);
+        ctx.closePath();
+        ctx.fill();
+      } else if (symKey === 'S') {
+        const s = radius * 1.48;
+        drawRoundRect(cx - s / 2, cy - s / 2, s, s, radius * 0.22);
+        ctx.fill();
+      } else if (symKey === 'X') {
+        const arm = radius * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(cx - arm, cy);
+        ctx.lineTo(cx + arm, cy);
+        ctx.moveTo(cx, cy - arm);
+        ctx.lineTo(cx, cy + arm);
+        ctx.stroke();
+      } else if (symKey === 'K') {
+        const spikes = 5;
+        const outerR = radius * 0.98;
+        const innerR = radius * 0.44;
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / spikes - Math.PI / 2;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (symKey === 'D') {
+        const r = radius * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r * 0.82, cy);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - r * 0.82, cy);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawTile(tile, x, y, size, isSelected, isMismatch) {
+      ctx.save();
+      drawRoundRect(x, y + 2, size, size, 9);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+      ctx.fill();
+
+      drawRoundRect(x, y, size, size, 9);
+      ctx.fillStyle = tile.locked ? '#cbd5e1' : '#f8fafc';
+      ctx.fill();
+
+      if (isSelected) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+      } else if (isMismatch) {
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ef4444';
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = tile.locked ? '#64748b' : '#94a3b8';
+        ctx.stroke();
+      }
+
+      if (tile.locked) {
+        ctx.fillStyle = '#475569';
+        const lx = x + 6;
+        const ly = y + 6;
+        ctx.fillRect(lx, ly + 3, 7, 5);
+        ctx.beginPath();
+        ctx.arc(lx + 3.5, ly + 3, 2.5, Math.PI, 0);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      const count = tile.syms.length;
+      const cx = x + size / 2;
+      const cy = y + size / 2;
+
+      if (count === 1) {
+        drawSymbolGlyph(tile.syms[0], cx, cy, size * 0.27);
+      } else if (count === 2) {
+        const off = size * 0.21;
+        drawSymbolGlyph(tile.syms[0], cx - off, cy, size * 0.19);
+        drawSymbolGlyph(tile.syms[1], cx + off, cy, size * 0.19);
+      } else if (count === 3) {
+        const r = size * 0.16;
+        drawSymbolGlyph(tile.syms[0], cx, cy - size * 0.2, r);
+        drawSymbolGlyph(tile.syms[1], cx - size * 0.21, cy + size * 0.17, r);
+        drawSymbolGlyph(tile.syms[2], cx + size * 0.21, cy + size * 0.17, r);
+      } else if (count === 4) {
+        const r = size * 0.15;
+        const off = size * 0.2;
+        drawSymbolGlyph(tile.syms[0], cx - off, cy - off, r);
+        drawSymbolGlyph(tile.syms[1], cx + off, cy - off, r);
+        drawSymbolGlyph(tile.syms[2], cx - off, cy + off, r);
+        drawSymbolGlyph(tile.syms[3], cx + off, cy + off, r);
+      } else if (count === 5) {
+        const r = size * 0.135;
+        const off = size * 0.22;
+        drawSymbolGlyph(tile.syms[0], cx - off, cy - off, r);
+        drawSymbolGlyph(tile.syms[1], cx + off, cy - off, r);
+        drawSymbolGlyph(tile.syms[2], cx, cy, r);
+        drawSymbolGlyph(tile.syms[3], cx - off, cy + off, r);
+        drawSymbolGlyph(tile.syms[4], cx + off, cy + off, r);
+      } else {
+        const r = size * 0.125;
+        const ox = size * 0.24;
+        const oy = size * 0.17;
+        drawSymbolGlyph(tile.syms[0], cx - ox, cy - oy, r);
+        drawSymbolGlyph(tile.syms[1], cx, cy - oy, r);
+        drawSymbolGlyph(tile.syms[2], cx + ox, cy - oy, r);
+        drawSymbolGlyph(tile.syms[3], cx - ox, cy + oy, r);
+        drawSymbolGlyph(tile.syms[4], cx, cy + oy, r);
+        drawSymbolGlyph(tile.syms[5], cx + ox, cy + oy, r);
+      }
+
+      ctx.restore();
+    }
+
+    function drawStatusBar() {
+      const { status } = evaluateBoard();
+      const syms = Object.keys(status);
+      const pillW = 54;
+      const pillH = 28;
+      const gap = 8;
+      const totalW = syms.length * pillW + (syms.length - 1) * gap;
+      let startX = Math.floor((layout.width - totalW) / 2);
+      const y = 10;
+
+      syms.forEach(sym => {
+        const st = status[sym];
+        drawRoundRect(startX, y, pillW, pillH, 14);
+        ctx.fillStyle = st === 'connected' ? 'rgba(34, 197, 94, 0.18)' : st === 'disconnected' ? 'rgba(239, 68, 68, 0.18)' : '#1e293b';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = st === 'connected' ? '#22c55e' : st === 'disconnected' ? '#ef4444' : '#475569';
+        ctx.stroke();
+
+        drawSymbolGlyph(sym, startX + 18, y + pillH / 2, 8.5);
+
+        ctx.fillStyle = st === 'connected' ? '#86efac' : st === 'disconnected' ? '#fca5a5' : '#94a3b8';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st === 'connected' ? '✓' : st === 'disconnected' ? '✕' : '•', startX + 38, y + pillH / 2 + 0.5);
+
+        startX += pillW + gap;
+      });
+    }
+
+    function draw() {
+      const W = layout.width;
+      const H = layout.height;
+      if (W <= 0 || H <= 0) return;
+
+      ctx.clearRect(0, 0, W, H);
+      drawStatusBar();
+
+      const lvl = LEVELS[currentLevelIdx];
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cellType = lvl.grid[r][c];
+          if (cellType === '_') continue;
+          const rect = layout.boardRects[r][c];
+
+          if (cellType === '#') {
+            ctx.save();
+            drawRoundRect(rect.x, rect.y, rect.w, rect.h, 9);
+            ctx.fillStyle = '#090d16';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#334155';
+            ctx.stroke();
+
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.25)';
+            ctx.lineWidth = 2;
+            for (let d = -rect.h; d < rect.w + rect.h; d += 10) {
+              ctx.beginPath();
+              ctx.moveTo(rect.x + d, rect.y);
+              ctx.lineTo(rect.x + d - rect.h, rect.y + rect.h);
+              ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 2;
+            const cx = rect.x + rect.w / 2;
+            const cy = rect.y + rect.h / 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 6, cy - 6);
+            ctx.lineTo(cx + 6, cy + 6);
+            ctx.moveTo(cx + 6, cy - 6);
+            ctx.lineTo(cx - 6, cy + 6);
+            ctx.stroke();
+            ctx.restore();
+            continue;
+          }
+
+          const isHover = hoverTarget && hoverTarget.type === 'board' && hoverTarget.r === r && hoverTarget.c === c;
+          drawRoundRect(rect.x, rect.y, rect.w, rect.h, 9);
+          ctx.fillStyle = isHover ? 'rgba(56, 189, 248, 0.18)' : 'rgba(30, 41, 59, 0.9)';
+          ctx.fill();
+
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isHover ? '#38bdf8' : '#64748b';
+          ctx.stroke();
+          ctx.restore();
+
+          const hint = lvl.hints.find(h => h.r === r && h.c === c);
+          const tile = boardState[r][c];
+          const isBeingDragged = dragState && dragState.source.type === 'board' && dragState.source.r === r && dragState.source.c === c;
+
+          if (hint && (!tile || isBeingDragged)) {
+            drawSymbolGlyph(hint.req, rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w * 0.24, 0.35);
+          } else if (!tile || isBeingDragged) {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.3)';
+            ctx.beginPath();
+            ctx.arc(rect.x + rect.w / 2, rect.y + rect.h / 2, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (tile && !isBeingDragged) {
+            const isSel = selectedSource && selectedSource.type === 'board' && selectedSource.r === r && selectedSource.c === c;
+            const mismatch = hint && !tile.syms.includes(hint.req);
+            drawTile(tile, rect.x, rect.y, rect.w, isSel, mismatch);
+
+            if (hint) {
+              const bx = rect.x + rect.w - 11;
+              const by = rect.y + rect.h - 11;
+              ctx.fillStyle = '#0f172a';
+              ctx.beginPath();
+              ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = mismatch ? '#ef4444' : '#38bdf8';
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+              drawSymbolGlyph(hint.req, bx, by, 5.2);
+            }
+          }
+        }
+      }
+
+      const tr = layout.trayRect;
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+      ctx.fillRect(tr.x, tr.y, tr.w, tr.h);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, tr.y);
+      ctx.lineTo(W, tr.y);
+      ctx.stroke();
+
+      bankTiles.forEach((tile, idx) => {
+        const isBeingDragged = dragState && dragState.source.type === 'bank' && dragState.source.index === idx;
+        if (isBeingDragged) return;
+        const rect = layout.bankRects[idx];
+        if (!rect) return;
+        const isSel = selectedSource && selectedSource.type === 'bank' && selectedSource.index === idx;
+        drawTile(tile, rect.x, rect.y, rect.w, isSel, false);
+      });
+
+      if (dragState) {
+        const size = layout.cellSize * 1.04;
+        drawTile(dragState.tile, dragState.x - size / 2, dragState.y - size / 2, size, true, false);
+      }
+    }
+
+    function getHitTarget(px, py) {
+      const lvl = LEVELS[currentLevelIdx];
+      for (let r = 0; r < layout.boardRects.length; r++) {
+        for (let c = 0; c < layout.boardRects[r].length; c++) {
+          if (lvl.grid[r][c] !== '.') continue;
+          const rect = layout.boardRects[r][c];
+          if (px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h) {
+            return { type: 'board', r, c };
+          }
+        }
+      }
+      for (let i = 0; i < layout.bankRects.length; i++) {
+        const rect = layout.bankRects[i];
+        if (px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h) {
+          return { type: 'bank', index: i };
+        }
+      }
+      if (py >= layout.trayRect.y) {
+        return { type: 'tray' };
+      }
+      return null;
+    }
+
+    function performMove(source, target) {
+      if (!source || !target) return false;
+
+      if (source.type === 'bank') {
+        const tile = bankTiles[source.index];
+        if (!tile) return false;
+        if (target.type === 'board') {
+          const destTile = boardState[target.r][target.c];
+          if (destTile && destTile.locked) return false;
+          pushHistory();
+          if (destTile) {
+            bankTiles[source.index] = destTile;
+            boardState[target.r][target.c] = tile;
+          } else {
+            bankTiles.splice(source.index, 1);
+            boardState[target.r][target.c] = tile;
+          }
+          return true;
+        }
+        if (target.type === 'bank' && target.index !== source.index) {
+          pushHistory();
+          const tmp = bankTiles[target.index];
+          bankTiles[target.index] = tile;
+          bankTiles[source.index] = tmp;
+          return true;
+        }
+      }
+
+      if (source.type === 'board') {
+        const tile = boardState[source.r][source.c];
+        if (!tile || tile.locked) return false;
+        if (target.type === 'board') {
+          if (target.r === source.r && target.c === source.c) return false;
+          const destTile = boardState[target.r][target.c];
+          if (destTile && destTile.locked) return false;
+          pushHistory();
+          boardState[source.r][source.c] = destTile;
+          boardState[target.r][target.c] = tile;
+          return true;
+        }
+        if (target.type === 'tray' || target.type === 'bank') {
+          pushHistory();
+          boardState[source.r][source.c] = null;
+          bankTiles.push(tile);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      const { x, y } = getCanvasCoords(e);
+      const hit = getHitTarget(x, y);
+
+      if (hit && hit.type === 'board') {
+        const tile = boardState[hit.r][hit.c];
+        if (tile && !tile.locked) {
+          dragState = {
+            source: { type: 'board', r: hit.r, c: hit.c },
+            tile,
+            startX: x,
+            startY: y,
+            x,
+            y,
+            moved: false
+          };
+          draw();
+          return;
+        }
+      } else if (hit && hit.type === 'bank') {
+        const tile = bankTiles[hit.index];
+        if (tile) {
+          dragState = {
+            source: { type: 'bank', index: hit.index },
+            tile,
+            startX: x,
+            startY: y,
+            x,
+            y,
+            moved: false
+          };
+          draw();
+          return;
+        }
+      }
+
+      if (selectedSource && hit) {
+        if (performMove(selectedSource, hit)) {
+          selectedSource = null;
+          computeLayout();
+          updateUIState();
+        } else {
+          selectedSource = null;
+        }
+        draw();
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const { x, y } = getCanvasCoords(e);
+      hoverTarget = getHitTarget(x, y);
+      if (dragState) {
+        if (Math.hypot(x - dragState.startX, y - dragState.startY) > 6) {
+          dragState.moved = true;
+        }
+        dragState.x = x;
+        dragState.y = y;
+      }
+      draw();
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+      const { x, y } = getCanvasCoords(e);
+      const hit = getHitTarget(x, y);
+
+      if (dragState) {
+        const wasDrag = dragState.moved;
+        const src = dragState.source;
+        dragState = null;
+
+        if (wasDrag) {
+          if (hit && performMove(src, hit)) {
+            selectedSource = null;
+            computeLayout();
+            updateUIState();
+          }
+        } else {
+          if (selectedSource) {
+            const sameBoard = selectedSource.type === 'board' && src.type === 'board' && selectedSource.r === src.r && selectedSource.c === src.c;
+            const sameBank = selectedSource.type === 'bank' && src.type === 'bank' && selectedSource.index === src.index;
+            if (sameBoard || sameBank) {
+              selectedSource = null;
+            } else if (performMove(selectedSource, src)) {
+              selectedSource = null;
+              computeLayout();
+              updateUIState();
+            } else {
+              selectedSource = src;
+            }
+          } else {
+            selectedSource = src;
+          }
+        }
+        draw();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeCanvas).observe(container);
+    }
+
+    function initGame() {
+      verifyAllLevels();
+      rebuildLevelSelect();
+      loadLevel(0);
+      resizeCanvas();
+    }
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      initGame();
+    } else {
+      window.addEventListener('DOMContentLoaded', initGame);
+    }
+  </script>
+</body>
+
+</html>

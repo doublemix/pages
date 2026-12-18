@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Symbol Connect — Canvas Prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Symbol Connect</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -207,34 +207,211 @@
       margin-bottom: 8px;
     }
   </style>
+  <style>
+    :root {
+      --bg: #10141d;
+      --surface: #1b2230;
+      --surface-light: #252e3d;
+      --border: #354052;
+      --text: #f5f4ed;
+      --text-muted: #a7afbd;
+      --accent: #c9f17a;
+    }
+    * { user-select: auto; -webkit-user-select: auto; }
+    body {
+      min-height: 100dvh;
+      height: auto;
+      overflow: auto;
+      display: block;
+      background: radial-gradient(ellipse at 75% 0%, #253139 0%, transparent 42%), var(--bg);
+    }
+    button, select { font: inherit; }
+    button { transition: background .15s, border-color .15s, transform .15s; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+    .app { max-width: 1180px; margin: auto; padding: 0 32px 48px; }
+    .topbar {
+      min-height: 88px;
+      padding: 20px 0;
+      background: transparent;
+      border-bottom: 1px solid #ffffff14;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 12px;
+      border: 0; padding: 0; background: transparent; color: var(--text);
+      font-weight: 800; font-size: 1rem; letter-spacing: -.03em;
+    }
+    .brand:hover:not(:disabled) { background: transparent; }
+    .brand-mark {
+      display: grid; place-items: center; width: 36px; height: 36px;
+      border-radius: 11px; background: var(--accent); color: #172019;
+      font-size: 1.25rem;
+    }
+    .top-note, .eyebrow, .card-label {
+      color: var(--text-muted); font-size: .72rem; font-weight: 800;
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    .screen { padding-top: 60px; }
+    .home-hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 60px; padding: 30px 0 70px; }
+    .eyebrow { color: var(--accent); margin: 0 0 20px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(3.2rem, 7.5vw, 6.7rem); line-height: .96; letter-spacing: -.075em; margin-bottom: 24px; }
+    h1 span { color: var(--accent); }
+    .intro { color: #b7c0ca; font-size: 1.08rem; line-height: 1.7; max-width: 480px; }
+    .hero-actions, .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hero-actions { margin-top: 30px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 46px; padding: 11px 17px; border-radius: 10px;
+      border: 1px solid var(--border); background: #252e3d; color: var(--text);
+      font-size: .87rem; font-weight: 750;
+    }
+    .button:hover:not(:disabled) { background: #344052; border-color: #687889; }
+    .button.primary { background: var(--accent); border-color: var(--accent); color: #172019; }
+    .button.primary:hover:not(:disabled) { background: #def9a8; border-color: #def9a8; }
+    .button.ghost { background: transparent; }
+    .button.small { min-height: 38px; padding: 8px 12px; font-size: .8rem; }
+    .hero-art {
+      position: relative; min-height: 340px; border: 1px solid #ffffff10; border-radius: 28px;
+      background: linear-gradient(145deg, #293842, #1a232d 70%); overflow: hidden;
+      display: grid; place-items: center;
+    }
+    .hero-art::before { content: ''; position: absolute; width: 300px; height: 300px; border: 1px solid #ffffff12; border-radius: 50%; box-shadow: 0 0 0 40px #ffffff05, 0 0 0 80px #ffffff04; }
+    .art-grid { position: relative; display: grid; grid-template-columns: repeat(3, 74px); gap: 9px; transform: rotate(-8deg); }
+    .art-tile { height: 74px; border-radius: 13px; background: #f0eee3; box-shadow: 0 8px 0 #111b22; display: grid; place-items: center; color: #ea7963; font-size: 2rem; font-weight: bold; }
+    .art-tile:nth-child(2), .art-tile:nth-child(6) { color: #6a9fe8; }
+    .art-tile:nth-child(3), .art-tile:nth-child(7) { color: #79b987; }
+    .art-tile:nth-child(5) { background: #3a4b4d; box-shadow: none; color: #b9d778; border: 1px dashed #a3bf83; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 22px; }
+    .section-heading h2, .page-heading h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); letter-spacing: -.06em; margin-bottom: 10px; }
+    .section-heading p, .page-heading p, .muted { color: var(--text-muted); line-height: 1.6; }
+    .section-heading p, .page-heading p { margin-bottom: 0; }
+    .home-cards, .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { background: #1b2230; border: 1px solid #ffffff10; border-radius: 16px; padding: 22px; }
+    .home-card { min-height: 172px; display: flex; flex-direction: column; align-items: flex-start; }
+    .home-card h3 { margin: 14px 0 6px; font-size: 1.1rem; }
+    .home-card p { margin: 0 0 18px; color: var(--text-muted); font-size: .86rem; line-height: 1.5; }
+    .home-card button { margin-top: auto; }
+    .back { margin-bottom: 32px; }
+    .page-heading { margin-bottom: 30px; }
+    .level-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 190px; }
+    .level-card h3 { margin: 16px 0 8px; font-size: 1.15rem; }
+    .level-card p { font-size: .85rem; margin-bottom: 20px; }
+    .level-card .actions { margin-top: auto; }
+    .empty { color: var(--text-muted); padding: 30px; border: 1px dashed var(--border); border-radius: 16px; }
+    .generator-layout { max-width: 760px; display: grid; gap: 14px; }
+    .option-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .option-row h3 { margin: 0 0 5px; font-size: 1rem; }
+    .option-row p { margin: 0; font-size: .84rem; }
+    select { max-width: none; min-width: 155px; padding: 10px; }
+    .check { display: flex; align-items: center; gap: 9px; white-space: nowrap; font-size: .9rem; }
+    .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .notice { min-height: 1.5em; color: #ffbfaa; font-size: .9rem; margin: 12px 0 0; }
+    .play-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .play-heading h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.05em; margin: 4px 0 0; }
+    .play-heading .eyebrow { margin: 0; }
+    .play-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    #canvasContainer {
+      height: min(680px, calc(100dvh - 250px)); min-height: 480px;
+      border: 1px solid #ffffff12; border-radius: 18px; background: #131b27;
+    }
+    #gameCanvas { user-select: none; -webkit-user-select: none; }
+    .play-help { color: var(--text-muted); font-size: .82rem; margin: 12px 0 0; }
+    .win-banner { top: 50px; background: var(--accent); color: #172019; box-shadow: 0 8px 24px #0006; }
+    .modal { background: #222b38; }
+    .modal h2 { color: var(--accent); }
+    @media (max-width: 700px) {
+      .app { padding: 0 18px 32px; }
+      .topbar { min-height: 72px; }
+      .top-note { display: none; }
+      .screen { padding-top: 34px; }
+      .home-hero { grid-template-columns: 1fr; gap: 30px; padding: 10px 0 48px; }
+      .hero-art { min-height: 260px; }
+      .art-grid { grid-template-columns: repeat(3, 60px); }
+      .art-tile { height: 60px; }
+      .home-cards, .level-grid { grid-template-columns: 1fr; }
+      .home-card, .level-card { min-height: 0; }
+      .option-row { align-items: flex-start; flex-direction: column; }
+      #canvasContainer { height: 590px; min-height: 590px; }
+      .play-toolbar .button { flex: 1; }
+    }
+  </style>
 </head>
 <body>
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" data-screen="home"><span class="brand-mark">✳</span> SYMBOL CONNECT</button>
+      <span class="top-note">A little space to think</span>
+    </header>
 
-  <header>
-    <div class="controls-group">
-      <select id="levelSelect" aria-label="Select Puzzle"></select>
-      <select id="sizeSelect" aria-label="Board Size">
-        <option value="standard">Size: Standard</option>
-        <option value="large">Size: Large (6 Sym)</option>
-      </select>
-      <button id="generateBtn" class="gen-btn" title="Generate a fresh solvable puzzle">New Puzzle</button>
-      <button id="uniqueToggleBtn" class="toggle-btn active" title="Toggle guaranteed unique solution for generated puzzles">Unique: ON</button>
-    </div>
-    <div class="controls-group">
-      <button id="hintBtn" class="hint-btn" title="Place one correct tile">Hint</button>
-      <button id="solveBtn" title="Reveal full solution">Solve</button>
-      <button id="undoBtn" title="Undo last move" disabled>Undo</button>
-      <button id="resetBtn" title="Reset Puzzle">Reset</button>
-      <button id="rulesBtn" title="How to Play">?</button>
-    </div>
-  </header>
+    <main>
+      <section id="homeScreen" class="screen">
+        <div class="home-hero">
+          <div>
+            <p class="eyebrow">A puzzle about finding connections</p>
+            <h1>Find your<br><span>flow.</span></h1>
+            <p class="intro">A little logic, a little color, and a lot of satisfying connections. Make every symbol feel at home.</p>
+            <div class="hero-actions">
+              <button class="button primary" data-screen="levels">Choose a puzzle <span aria-hidden="true">↗</span></button>
+              <button class="button ghost" data-screen="generate">Make your own</button>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-grid"><div class="art-tile">●</div><div class="art-tile">◆</div><div class="art-tile">✳</div><div class="art-tile">●</div><div class="art-tile">✦</div><div class="art-tile">◆</div><div class="art-tile">✳</div><div class="art-tile">●</div><div class="art-tile">✦</div></div>
+          </div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">Your next move</p><h2>Play your way.</h2><p>Pick up a puzzle or make something new.</p></div></div>
+        <div class="home-cards">
+          <article class="card home-card"><span class="card-label">01 / Explore</span><h3>Curated puzzles</h3><p>Start with a collection of hand-picked challenges.</p><button class="button small ghost" data-screen="levels">Browse levels →</button></article>
+          <article class="card home-card"><span class="card-label">02 / Create</span><h3>Generate a puzzle</h3><p>Choose your settings and discover a fresh board.</p><button class="button small ghost" data-screen="generate">Open generator →</button></article>
+          <article class="card home-card"><span class="card-label">03 / Keep</span><h3>Your favorites</h3><p>Come back to the generated puzzles you love.</p><button class="button small ghost" data-screen="favorites">View favorites →</button></article>
+        </div>
+      </section>
 
-  <div id="canvasContainer">
-    <div class="win-banner" id="winBanner">
-      <span>Puzzle Solved!</span>
-      <button id="nextLevelBtn">Next Puzzle →</button>
-    </div>
-    <canvas id="gameCanvas"></canvas>
+      <section id="levelsScreen" class="screen" hidden>
+        <button class="button small ghost back" data-screen="home">← Home</button>
+        <div class="page-heading"><p class="eyebrow">The collection</p><h1>Choose a puzzle.</h1><p>Five little worlds, ready when you are.</p></div>
+        <div id="levelGrid" class="level-grid"></div>
+      </section>
+
+      <section id="generateScreen" class="screen" hidden>
+        <button class="button small ghost back" data-screen="home">← Home</button>
+        <div class="page-heading"><p class="eyebrow">Something new</p><h1>Make a puzzle.</h1><p>Set the scene, then let the generator do its thing.</p></div>
+        <div class="generator-layout">
+          <div class="card option-row"><div><h3>Board size</h3><p class="muted">Go bigger for more room to think.</p></div><select id="sizeSelect" aria-label="Board size"><option value="standard">Standard</option><option value="large">Large · 6 symbols</option></select></div>
+          <div class="card option-row"><div><h3>Unique solution</h3><p class="muted">Verify that there is exactly one way to solve the puzzle. This can take a little longer.</p></div><label class="check"><input id="uniqueToggle" type="checkbox" checked> Enabled</label></div>
+          <div><div class="actions"><button id="generateBtn" class="button primary">Generate puzzle <span aria-hidden="true">✦</span></button><button id="generatedReadyBtn" class="button" hidden>Play generated puzzle →</button></div><p id="generationNotice" class="notice" role="status"></p></div>
+        </div>
+      </section>
+
+      <section id="favoritesScreen" class="screen" hidden>
+        <button class="button small ghost back" data-screen="home">← Home</button>
+        <div class="page-heading"><p class="eyebrow">Saved for later</p><h1>Your favorites.</h1><p>Generated puzzles saved on this browser and device.</p></div>
+        <div id="favoritesGrid" class="level-grid"></div>
+        <p id="favoritesNotice" class="notice" role="status"></p>
+      </section>
+
+      <section id="playScreen" class="screen" hidden>
+        <div class="play-heading"><div><p id="playSource" class="eyebrow">Puzzle</p><h1 id="playTitle"></h1></div><button id="leavePlayBtn" class="button small ghost">← Back to puzzles</button></div>
+        <div class="play-toolbar">
+          <button id="hintBtn" class="button small" title="Place one correct tile">✦ Hint</button>
+          <button id="undoBtn" class="button small" title="Undo last move" disabled>↶ Undo</button>
+          <button id="resetBtn" class="button small" title="Reset puzzle">Reset</button>
+          <button id="solveBtn" class="button small" title="Reveal full solution">Solve</button>
+          <button id="favoriteBtn" class="button small" hidden>☆ Save favorite</button>
+          <button id="rulesBtn" class="button small ghost">How to play</button>
+        </div>
+        <div id="canvasContainer">
+          <div class="win-banner" id="winBanner"><span>Puzzle solved! ✨</span><button id="nextLevelBtn">Next puzzle →</button></div>
+          <canvas id="gameCanvas" aria-label="Puzzle board. Drag or tap tiles from the tray to the board."></canvas>
+        </div>
+        <p class="play-help">Drag a tile or tap a tile, then tap a space. Connect matching symbols up, down, left, or right.</p>
+        <p id="playNotice" class="notice" role="status"></p>
+      </section>
+    </main>
   </div>
 
   <div class="modal-backdrop" id="rulesModal">
@@ -248,7 +425,7 @@
         <li><strong>Ghost Hints:</strong> A faint symbol inside an open slot means the tile placed there <em>must</em> include that symbol.</li>
       </ul>
       <div style="text-align: right; margin-top: 16px;">
-        <button id="closeRulesBtn" style="background: var(--accent); color: #0f172a; border: none;">Got It</button>
+        <button id="closeRulesBtn" class="button primary">Got it</button>
       </div>
     </div>
   </div>
@@ -442,10 +619,9 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const container = document.getElementById('canvasContainer');
-    const levelSelect = document.getElementById('levelSelect');
     const sizeSelect = document.getElementById('sizeSelect');
     const generateBtn = document.getElementById('generateBtn');
-    const uniqueToggleBtn = document.getElementById('uniqueToggleBtn');
+    const uniqueToggle = document.getElementById('uniqueToggle');
     const hintBtn = document.getElementById('hintBtn');
     const solveBtn = document.getElementById('solveBtn');
     const undoBtn = document.getElementById('undoBtn');
@@ -455,15 +631,28 @@
     const rulesModal = document.getElementById('rulesModal');
     const winBanner = document.getElementById('winBanner');
     const nextLevelBtn = document.getElementById('nextLevelBtn');
+    const favoriteBtn = document.getElementById('favoriteBtn');
+    const levelGrid = document.getElementById('levelGrid');
+    const favoritesGrid = document.getElementById('favoritesGrid');
+    const generationNotice = document.getElementById('generationNotice');
+    const favoritesNotice = document.getElementById('favoritesNotice');
+    const playNotice = document.getElementById('playNotice');
+    const generatedReadyBtn = document.getElementById('generatedReadyBtn');
+    const screens = ['home', 'levels', 'generate', 'favorites', 'play'];
+    const curatedCount = LEVELS.length;
+    const favoritesKey = 'symbol-connect-favorites-v1';
 
     let currentLevelIdx = 0;
+    let currentScreen = 'home';
+    let playOrigin = 'levels';
+    let readyLevelIdx = null;
+    let favorites = [];
     let boardState = [];
     let bankTiles = [];
     let historyStack = [];
     let selectedSource = null;
     let dragState = null;
     let hoverTarget = null;
-    let requireUniqueSolution = true;
     let generatedCounter = 1;
 
     const layout = {
@@ -533,28 +722,163 @@
       draw();
     }
 
-    function rebuildLevelSelect() {
-      levelSelect.innerHTML = '';
-      LEVELS.forEach((lvl, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = lvl.name;
-        levelSelect.appendChild(opt);
+    function showScreen(name) {
+      currentScreen = name;
+      screens.forEach(screen => {
+        document.getElementById(`${screen}Screen`).hidden = screen !== name;
       });
-      levelSelect.value = currentLevelIdx;
+      if (name === 'favorites') renderFavorites();
+      if (name === 'play') resizeCanvas();
+      window.scrollTo(0, 0);
     }
 
-    levelSelect.addEventListener('change', (e) => {
-      loadLevel(parseInt(e.target.value, 10));
+    document.querySelectorAll('[data-screen]').forEach(button => {
+      button.addEventListener('click', () => showScreen(button.dataset.screen));
     });
 
+    function startLevel(idx, origin) {
+      playOrigin = origin;
+      playNotice.textContent = '';
+      loadLevel(idx);
+      showScreen('play');
+    }
+
+    function createPuzzleCard(level, label, onPlay, onRemove) {
+      const card = document.createElement('article');
+      card.className = 'card level-card';
+      const eyebrow = document.createElement('span');
+      eyebrow.className = 'card-label';
+      eyebrow.textContent = label;
+      const title = document.createElement('h3');
+      title.textContent = level.name;
+      const detail = document.createElement('p');
+      detail.className = 'muted';
+      detail.textContent = `${level.grid[0].length} × ${level.grid.length} board · ${level.lockedCoords.length} locked tiles${level.verifiedUnique ? ' · unique solution' : ''}`;
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const play = document.createElement('button');
+      play.className = 'button small primary';
+      play.textContent = 'Play puzzle →';
+      play.addEventListener('click', onPlay);
+      actions.appendChild(play);
+      if (onRemove) {
+        const remove = document.createElement('button');
+        remove.className = 'button small ghost';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${level.name} from favorites`);
+        remove.addEventListener('click', onRemove);
+        actions.appendChild(remove);
+      }
+      card.append(eyebrow, title, detail, actions);
+      return card;
+    }
+
+    function renderLevels() {
+      levelGrid.replaceChildren();
+      LEVELS.slice(0, curatedCount).forEach((level, idx) => {
+        levelGrid.appendChild(createPuzzleCard(level, `Puzzle ${String(idx + 1).padStart(2, '0')}`, () => startLevel(idx, 'levels')));
+      });
+    }
+
+    function isValidFavorite(level) {
+      if (!level || typeof level.name !== 'string' || typeof level.favoriteId !== 'string' ||
+          !Array.isArray(level.grid) || !level.grid.length || !Array.isArray(level.grid[0]) ||
+          !level.grid[0].length || !Array.isArray(level.solution) ||
+          level.solution.length !== level.grid.length || !Array.isArray(level.lockedCoords) ||
+          !Array.isArray(level.hints)) return false;
+      const cols = level.grid[0].length;
+      if (!level.grid.every((row, r) => Array.isArray(row) && row.length === cols &&
+          Array.isArray(level.solution[r]) && level.solution[r].length === cols &&
+          row.every((cell, c) => ['.', '#', '_'].includes(cell) &&
+            (cell === '.' ? Array.isArray(level.solution[r][c]) && level.solution[r][c].length > 0 &&
+              level.solution[r][c].every(sym => ALL_SYM_KEYS.includes(sym)) : level.solution[r][c] === null)))) return false;
+      const isOpen = (r, c) => Number.isInteger(r) && Number.isInteger(c) &&
+        r >= 0 && r < level.grid.length && c >= 0 && c < cols && level.grid[r][c] === '.';
+      return level.lockedCoords.every(pos => Array.isArray(pos) && pos.length === 2 && isOpen(pos[0], pos[1])) &&
+        level.hints.every(hint => hint && isOpen(hint.r, hint.c) && ALL_SYM_KEYS.includes(hint.req) &&
+          level.solution[hint.r][hint.c].includes(hint.req));
+    }
+
+    function readFavorites() {
+      try {
+        const stored = localStorage.getItem(favoritesKey);
+        if (!stored) return;
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed) || !parsed.every(isValidFavorite)) throw new Error('Invalid saved puzzle data');
+        favorites = parsed;
+      } catch (error) {
+        favoritesNotice.textContent = 'Could not load favorites from this browser. Your saved data has not been changed.';
+        console.error('Could not load favorites:', error);
+        return false;
+      }
+      return true;
+    }
+
+    let favoritesAvailable = true;
+    function saveFavorites(nextFavorites, notice) {
+      if (!favoritesAvailable) {
+        notice.textContent = 'Favorites are unavailable because saved data could not be read.';
+        return false;
+      }
+      try {
+        localStorage.setItem(favoritesKey, JSON.stringify(nextFavorites));
+        favorites = nextFavorites;
+        return true;
+      } catch (error) {
+        notice.textContent = 'Could not save favorites in this browser. Check your storage settings and try again.';
+        console.error('Could not save favorites:', error);
+        return false;
+      }
+    }
+
+    function renderFavorites() {
+      favoritesGrid.replaceChildren();
+      if (!favorites.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = 'No favorites yet. Generate a puzzle and save it here for later.';
+        favoritesGrid.appendChild(empty);
+        return;
+      }
+      favorites.forEach(level => {
+        favoritesGrid.appendChild(createPuzzleCard(level, 'Saved puzzle', () => {
+          LEVELS.push(structuredClone(level));
+          startLevel(LEVELS.length - 1, 'favorites');
+        }, () => {
+          if (saveFavorites(favorites.filter(item => item.favoriteId !== level.favoriteId), favoritesNotice)) {
+            favoritesNotice.textContent = 'Puzzle removed from favorites.';
+            renderFavorites();
+          }
+        }));
+      });
+    }
+
+    function updateFavoriteButton() {
+      const level = LEVELS[currentLevelIdx];
+      favoriteBtn.hidden = currentLevelIdx < curatedCount;
+      const saved = favorites.some(item => item.favoriteId === level.favoriteId);
+      favoriteBtn.textContent = saved ? '★ Saved' : '☆ Save favorite';
+      favoriteBtn.setAttribute('aria-pressed', String(saved));
+    }
+
+    favoriteBtn.addEventListener('click', () => {
+      const level = LEVELS[currentLevelIdx];
+      const saved = favorites.some(item => item.favoriteId === level.favoriteId);
+      const favoriteId = level.favoriteId || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const next = saved ? favorites.filter(item => item.favoriteId !== favoriteId) :
+        [...favorites, { ...level, favoriteId }];
+      if (saveFavorites(next, playNotice)) {
+        level.favoriteId = favoriteId;
+        playNotice.textContent = saved ? 'Removed from favorites.' : 'Saved to favorites on this device.';
+        updateFavoriteButton();
+      }
+    });
+
+    document.getElementById('leavePlayBtn').addEventListener('click', () => showScreen(playOrigin));
+    generatedReadyBtn.addEventListener('click', () => {
+      if (readyLevelIdx !== null) startLevel(readyLevelIdx, 'generate');
+    });
     generateBtn.addEventListener('click', generateAndLoadPuzzle);
-
-    uniqueToggleBtn.addEventListener('click', () => {
-      requireUniqueSolution = !requireUniqueSolution;
-      uniqueToggleBtn.textContent = requireUniqueSolution ? 'Unique: ON' : 'Unique: OFF';
-      uniqueToggleBtn.classList.toggle('active', requireUniqueSolution);
-    });
 
     hintBtn.addEventListener('click', applyHint);
     solveBtn.addEventListener('click', solvePuzzle);
@@ -562,11 +886,10 @@
     resetBtn.addEventListener('click', () => loadLevel(currentLevelIdx));
 
     nextLevelBtn.addEventListener('click', () => {
-      if (currentLevelIdx + 1 < LEVELS.length) {
-        loadLevel(currentLevelIdx + 1);
-        rebuildLevelSelect();
+      if (currentLevelIdx + 1 < curatedCount) {
+        startLevel(currentLevelIdx + 1, 'levels');
       } else {
-        generateAndLoadPuzzle();
+        showScreen(currentLevelIdx < curatedCount ? 'levels' : 'generate');
       }
     });
 
@@ -1071,22 +1394,29 @@
     let generatorWorker = null;
     let generating = false;
 
-    function finishGeneration(data) {
+    function finishGeneration(data, wantUnique, errorMessage) {
       generating = false;
       generateBtn.disabled = false;
-      generateBtn.textContent = generateBtn.dataset.label || 'Generate';
-      if (!data) return;
+      generateBtn.textContent = 'Generate puzzle ✦';
+      if (!data || (wantUnique && !data.verifiedUnique)) {
+        generationNotice.textContent = errorMessage || (wantUnique
+          ? 'Could not verify a unique solution this time. Try again or turn off the unique solution option.'
+          : 'Could not generate a puzzle this time. Please try again.');
+        return;
+      }
       const newLvl = {
         name: `Gen #${generatedCounter++}: ${data.label}${data.verifiedUnique ? ' ★' : ''}`,
         grid: data.grid,
         solution: data.solution,
         lockedCoords: data.lockedCoords,
-        hints: data.hints
+        hints: data.hints,
+        verifiedUnique: data.verifiedUnique
       };
       LEVELS.push(newLvl);
-      currentLevelIdx = LEVELS.length - 1;
-      rebuildLevelSelect();
-      loadLevel(currentLevelIdx);
+      readyLevelIdx = LEVELS.length - 1;
+      generatedReadyBtn.hidden = false;
+      generationNotice.textContent = 'Your puzzle is ready.';
+      if (currentScreen === 'generate') startLevel(readyLevelIdx, 'generate');
     }
 
     function generateAndLoadPuzzle() {
@@ -1095,50 +1425,59 @@
       const pool = sizeMode === 'large' ? LARGE_TEMPLATES : STANDARD_TEMPLATES;
       const tpl = pool[Math.floor(Math.random() * pool.length)];
       const timeBudgetMs = sizeMode === 'large' ? 4000 : 2500;
+      const wantUnique = uniqueToggle.checked;
 
       generating = true;
-      generateBtn.dataset.label = generateBtn.textContent;
       generateBtn.disabled = true;
       generateBtn.textContent = 'Generating…';
-
-      const fallback = () => {
-        // Cheap, bounded generation without uniqueness search
-        finishGeneration(generatePuzzleData(tpl, false, sizeMode, 0));
-      };
+      generationNotice.textContent = 'Making your puzzle. This may take a few seconds…';
 
       let worker = null;
       try {
         if (!generatorWorker) {
-          generatorWorker = new Worker(URL.createObjectURL(new Blob([GENERATOR_SOURCE], { type: 'text/javascript' })));
+          const workerUrl = URL.createObjectURL(new Blob([GENERATOR_SOURCE], { type: 'text/javascript' }));
+          try {
+            generatorWorker = new Worker(workerUrl);
+          } finally {
+            URL.revokeObjectURL(workerUrl);
+          }
         }
         worker = generatorWorker;
       } catch (err) {
-        fallback();
+        console.error('Could not start puzzle generator:', err);
+        finishGeneration(null, wantUnique, 'Could not start the puzzle generator in this browser.');
         return;
       }
 
       const watchdog = setTimeout(() => {
         worker.terminate();
         generatorWorker = null;
-        fallback();
+        finishGeneration(null, wantUnique, 'Puzzle generation timed out. Please try again.');
       }, timeBudgetMs + 6000);
 
       worker.onmessage = e => {
         clearTimeout(watchdog);
-        if (e.data) finishGeneration(e.data); else fallback();
+        finishGeneration(e.data, wantUnique);
       };
-      worker.onerror = () => {
+      worker.onerror = error => {
         clearTimeout(watchdog);
         worker.terminate();
         generatorWorker = null;
-        fallback();
+        console.error('Puzzle generation failed:', error);
+        finishGeneration(null, wantUnique, 'Puzzle generation failed. Please try again.');
       };
-      worker.postMessage({ tpl, wantUnique: requireUniqueSolution, sizeMode, timeBudgetMs });
+      worker.postMessage({ tpl, wantUnique, sizeMode, timeBudgetMs });
     }
 
     function loadLevel(idx) {
       currentLevelIdx = idx;
       const lvl = LEVELS[idx];
+      document.getElementById('playTitle').textContent = lvl.name;
+      document.getElementById('playSource').textContent = idx < curatedCount ? 'Curated puzzle' :
+        (playOrigin === 'favorites' ? 'Saved puzzle' : 'Generated puzzle');
+      nextLevelBtn.textContent = idx + 1 < curatedCount ? 'Next puzzle →' :
+        (idx < curatedCount ? 'All puzzles →' : 'Make another →');
+      updateFavoriteButton();
       const rows = lvl.grid.length;
       const cols = lvl.grid[0].length;
 
@@ -1375,6 +1714,16 @@
     }
 
     function resizeCanvas() {
+      if (currentScreen !== 'play') return;
+      const lvl = LEVELS[currentLevelIdx];
+      const width = container.getBoundingClientRect().width;
+      const maxBankCols = Math.max(5, Math.min(9, Math.floor((width - 36) / 52)));
+      const bankSize = Math.max(38, Math.min(54, Math.floor((width - 36 - (maxBankCols - 1) * 7) / maxBankCols)));
+      const initialTiles = lvl.grid.flat().filter(cell => cell === '.').length - lvl.lockedCoords.length;
+      const bankRows = Math.ceil(Math.max(1, initialTiles) / maxBankCols);
+      const trayHeight = Math.max(66, bankRows * bankSize + (bankRows - 1) * 7 + 24);
+      const minimumHeight = 46 + 12 + 16 + lvl.grid.length * 38 + (lvl.grid.length - 1) * 6 + trayHeight;
+      container.style.minHeight = `${Math.max(width <= 700 ? 590 : 480, minimumHeight)}px`;
       const rect = container.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       layout.width = rect.width;
@@ -1538,7 +1887,7 @@
     function drawStatusBar() {
       const { status } = evaluateBoard();
       const syms = Object.keys(status);
-      const pillW = 54;
+      const pillW = Math.min(54, (layout.width - 16 - (syms.length - 1) * 8) / syms.length);
       const pillH = 28;
       const gap = 8;
       const totalW = syms.length * pillW + (syms.length - 1) * gap;
@@ -1554,13 +1903,13 @@
         ctx.strokeStyle = st === 'connected' ? '#22c55e' : st === 'disconnected' ? '#ef4444' : '#475569';
         ctx.stroke();
 
-        drawSymbolGlyph(sym, startX + 18, y + pillH / 2, 8.5);
+        drawSymbolGlyph(sym, startX + pillW * .34, y + pillH / 2, 8.5);
 
         ctx.fillStyle = st === 'connected' ? '#86efac' : st === 'disconnected' ? '#fca5a5' : '#94a3b8';
         ctx.font = 'bold 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(st === 'connected' ? '✓' : st === 'disconnected' ? '✕' : '•', startX + 38, y + pillH / 2 + 0.5);
+        ctx.fillText(st === 'connected' ? '✓' : st === 'disconnected' ? '✕' : '•', startX + pillW * .72, y + pillH / 2 + 0.5);
 
         startX += pillW + gap;
       });
@@ -1878,9 +2227,9 @@
 
     function initGame() {
       verifyAllLevels();
-      rebuildLevelSelect();
+      favoritesAvailable = readFavorites() !== false;
+      renderLevels();
       loadLevel(0);
-      resizeCanvas();
     }
 
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
